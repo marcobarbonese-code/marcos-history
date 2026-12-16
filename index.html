@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Marco’s History</title>
+<style>
+:root{color-scheme:light dark;--bg:#faf8f3;--fg:#222;--mut:#777;--line:#ddd8cc;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#17181b;--fg:#eee;--mut:#999;--line:#33353b;--card:#222429}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
+body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#bar{display:flex;gap:6px;padding:8px;overflow-x:auto;flex:none;border-bottom:1px solid var(--line)}
+button,select{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px 11px;white-space:nowrap}
+button.off{opacity:.4}
+canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
+#card{position:fixed;left:8px;right:8px;bottom:40px;max-width:420px;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 6px 24px #0004}
+#card[hidden]{display:none}
+#card p{margin:4px 0 10px;color:var(--mut)}
+</style>
+</head>
+<body>
+<div id="bar">
+  <button id="meno">−</button><button id="piu">+</button>
+  <select id="livello">
+    <option value="0">Dettaglio automatico</option><option value="1">Solo fondamentali</option>
+    <option value="2">Fondamentali e rilevanti</option><option value="3">Tutti</option>
+  </select>
+  <select id="zona"><option value="">Tutto il mondo</option><option value="E">Europa</option><option value="A">Asia e Medio Oriente</option></select>
+  <button id="reset">Mostra tutto</button>
+</div>
+<canvas id="c"></canvas>
+<div id="card" hidden></div>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d');
+const TOP=72, ASSE=28, RIGA=32, TESTA=26;
+let W,H,inizio=1485,ppa=1,scrollY=0,altezza=0,hit=[];
+const chiuse=new Set(), nascosti=new Set();
+let contemporanei=null;
+const x=a=>(a-inizio)*ppa;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+function disegna(){
+  const fg=css('--fg'), mut=css('--mut'), line=css('--line'), bg=css('--bg');
+  g.clearRect(0,0,W,H); hit=[];
+  const passo=[1,5,10,25,50,100,250,500].find(p=>p*ppa>=55)||1000;
+  g.font='12px system-ui'; g.lineWidth=1;
+  for(let a=Math.ceil(inizio/passo)*passo;x(a)<W;a+=passo){
+    g.fillStyle=line; g.fillRect(x(a),TOP,1,H-TOP-ASSE);
+  }
+  const lv=+$('livello').value || (ppa<2.8?1:ppa<5?2:3);
+  const zona=$('zona').value;
+  g.save(); g.beginPath(); g.rect(0,TOP,W,H-TOP-ASSE); g.clip();
+  let y=TOP-scrollY;
+  for(const area of AREE){
+    const lista=PERSONE.filter(p=>p.area===area.id && p.imp<=lv && (!zona||p.zona===zona)
+      && !nascosti.has(p.nome) && (!contemporanei||(p.n<=contemporanei.m&&p.m>=contemporanei.n)))
+      .sort((a,b)=>a.n-b.n);
+    const chiusa=chiuse.has(area.id);
+    g.font='bold 12px system-ui'; g.fillStyle=area.colore;
+    g.fillText((chiusa?'▸ ':'▾ ')+area.nome.toUpperCase()+' ('+lista.length+')',8,y+17);
+    hit.push({x:0,y,w:W,h:TESTA,area:area.id});
+    y+=TESTA;
+    if(chiusa) continue;
+    g.font='13px system-ui';
+    const righe=[];
+    for(const p of lista){
+      const sx=x(p.n), largo=Math.max(x(p.m)-sx, g.measureText(p.nome).width);
+      let r=righe.findIndex(fine=>fine+10<sx);
+      if(r<0) r=righe.length;
+      righe[r]=sx+largo;
+      const yy=y+r*RIGA, w=Math.max(x(p.m)-sx,3);
+      if(sx+largo<0||sx>W) continue;
+      g.fillStyle=fg;
+      const tx=Math.max(sx,Math.min(4,sx+w-g.measureText(p.nome).width));
+      g.fillText(p.nome,tx,yy+14);
+      g.fillStyle=area.colore;
+      if(p.att) for(let d=sx;d<sx+w;d+=10) g.fillRect(d,yy+19,6,7);
+      else { g.beginPath(); g.roundRect(sx,yy+19,w,7,4); g.fill(); }
+      hit.push({x:sx,y:yy,w:largo,h:RIGA,p,area_:area});
+    }
+    y+=righe.length*RIGA+8;
+  }
+  g.restore();
+  altezza=y+scrollY-TOP;
+
+  // milestone in alto
+  g.fillStyle=bg; g.fillRect(0,0,W,TOP); g.fillStyle=line; g.fillRect(0,TOP-1,W,1);
+  g.font='12px system-ui';
+  const corsie=[[],[],[]];
+  for(const [a,titolo,imp] of [...EVENTI].sort((p,q)=>p[2]-q[2])){
+    const ex=x(a); if(ex<-200||ex>W) continue;
+    const w=g.measureText(titolo).width+14;
+    const i=corsie.findIndex(k=>k.every(([s,e])=>ex+w<s||ex>e));
+    g.fillStyle='#c0392b'; g.fillRect(ex,i<0?TOP-8:8+i*21,2,i<0?7:12);
+    if(i<0) continue;
+    corsie[i].push([ex,ex+w]);
+    g.fillStyle=fg; g.fillText(titolo,ex+6,18+i*21);
+    hit.push({x:ex,y:8+i*21,w,h:18,e:[a,titolo]});
+  }
+  // anni in basso
+  g.fillStyle=bg; g.fillRect(0,H-ASSE,W,ASSE); g.fillStyle=line; g.fillRect(0,H-ASSE,W,1);
+  g.fillStyle=mut;
+  for(let a=Math.ceil(inizio/passo)*passo;x(a)<W;a+=passo) g.fillText(a,x(a)+3,H-10);
+}
+
+function limita(){ scrollY=Math.max(0,Math.min(scrollY,altezza-(H-TOP-ASSE))); }
+function zoom(f,px){
+  const anno=inizio+px/ppa;
+  ppa=Math.max(.4,Math.min(80,ppa*f));
+  inizio=anno-px/ppa;
+  disegna();
+}
+function sposta(dx,dy){ inizio-=dx/ppa; scrollY-=dy; limita(); disegna(); }
+
+function scheda(t){
+  const k=$('card');
+  if(t.e){ k.innerHTML=`<b>${t.e[1]}</b><p>${t.e[0]}</p>`; k.hidden=false; return; }
+  const p=t.p;
+  k.innerHTML=`<b>${p.nome}</b><p>${p.att?'Attivo':'Vita'} ${p.n}–${p.m}${p.att?'':' · circa '+(p.m-p.n)+' anni'}<br>${t.area_.nome}</p>
+  <button id="cont">Contemporanei</button> <button id="via">Nascondi</button>`;
+  k.hidden=false;
+  $('cont').onclick=()=>{contemporanei=p;scrollY=0;k.hidden=true;disegna();};
+  $('via').onclick=()=>{nascosti.add(p.nome);k.hidden=true;disegna();};
+}
+
+const dita=new Map(); let mosso=0;
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);if(!dita.size)mosso=0;dita.set(e.pointerId,e);};
+c.onpointermove=e=>{
+  const prima=dita.get(e.pointerId); if(!prima) return;
+  if(dita.size===1){
+    const dx=e.clientX-prima.clientX, dy=e.clientY-prima.clientY;
+    mosso+=Math.abs(dx)+Math.abs(dy); sposta(dx,dy);
+  } else {
+    const altro=[...dita.values()].find(d=>d.pointerId!==e.pointerId);
+    const d0=Math.abs(prima.clientX-altro.clientX), d1=Math.abs(e.clientX-altro.clientX);
+    mosso=99; if(d0>10&&d1>10) zoom(d1/d0,(e.clientX+altro.clientX)/2);
+  }
+  dita.set(e.pointerId,e);
+};
+c.onpointerup=e=>{
+  dita.delete(e.pointerId);
+  if(mosso>6) return;
+  const py=e.offsetY, t=[...hit].reverse().find(h=>e.offsetX>=h.x&&e.offsetX<=h.x+h.w&&py>=h.y&&py<=h.y+h.h
+    && (h.e || (py>TOP && py<H-ASSE)));
+  $('card').hidden=true;
+  if(!t) return;
+  if(t.area){ chiuse.has(t.area)?chiuse.delete(t.area):chiuse.add(t.area); disegna(); limita(); disegna(); }
+  else scheda(t);
+};
+c.onpointercancel=e=>dita.delete(e.pointerId);
+c.addEventListener('wheel',e=>{
+  e.preventDefault();
+  if(e.ctrlKey||e.metaKey) zoom(Math.exp(-e.deltaY*.01),e.offsetX);
+  else sposta(-e.deltaX,-e.deltaY);
+},{passive:false});
+
+$('piu').onclick=()=>zoom(1.4,W/2);
+$('meno').onclick=()=>zoom(1/1.4,W/2);
+$('livello').onchange=$('zona').onchange=()=>{scrollY=0;disegna();};
+$('reset').onclick=()=>{nascosti.clear();chiuse.clear();contemporanei=null;$('livello').value=0;$('zona').value='';$('card').hidden=true;scrollY=0;disegna();};
+
+function misura(){
+  const r=c.getBoundingClientRect(), d=devicePixelRatio||1;
+  W=r.width;H=r.height;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+  limita();disegna();
+}
+new ResizeObserver(()=>{ if(!W) ppa=c.clientWidth/205; misura(); }).observe(c);
+matchMedia('(prefers-color-scheme:dark)').onchange=disegna;
+</script>
+</body>
+</html>
