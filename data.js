@@ -27,11 +27,11 @@ const PERSONE = [
   ['Matteo Ricci',1552,1610,'pensiero',2,'A'], ['Mulla Sadra',1571,1640,'pensiero',3,'A']
 ].map(([nome, n, m, area, imp, zona, att]) => ({ nome, n, m, area, imp, zona, att }));
 
-// [anno, titolo, importanza]
+// [anno, titolo, importanza, categoria: p politici, s sociali/religiosi, c culturali, i invenzioni]
 const EVENTI = [
-  [1571,'Lepanto',1],[1572,'Notte di San Bartolomeo',2],[1582,'Calendario gregoriano',2],
-  [1588,'Invincibile Armata',1],[1598,'Editto di Nantes',2],[1599,'Globe Theatre',3],
-  [1600,'Rogo di Giordano Bruno',2],[1600,'Sekigahara',2],[1603,'Muore Elisabetta I',2],
-  [1605,'Don Chisciotte',2],[1607,'Orfeo di Monteverdi',3],[1607,'Jamestown',2],
-  [1609,'Cannocchiale di Galileo',1],[1610,'Sidereus Nuncius',3]
+  [1571,'Lepanto',1,'p'],[1572,'Notte di San Bartolomeo',2,'s'],[1582,'Calendario gregoriano',2,'s'],
+  [1588,'Invincibile Armata',1,'p'],[1598,'Editto di Nantes',2,'s'],[1599,'Globe Theatre',3,'c'],
+  [1600,'Rogo di Giordano Bruno',2,'s'],[1600,'Sekigahara',2,'p'],[1603,'Muore Elisabetta I',2,'p'],
+  [1605,'Don Chisciotte',2,'c'],[1607,'Orfeo di Monteverdi',3,'c'],[1607,'Jamestown',2,'p'],
+  [1609,'Cannocchiale di Galileo',1,'i'],[1610,'Sidereus Nuncius',3,'i']
 ];
