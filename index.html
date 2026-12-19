@@ -19,6 +19,10 @@
 .ruota div{height:34px;line-height:34px;scroll-snap-align:center}
 .col{display:flex;gap:12px}.col>div{flex:1;min-width:0}
 .col input{width:58%}
+.camp{border:1px solid var(--line);border-radius:12px;padding:8px}.camp.sel{border-color:#c9a84c}
+.tabs{gap:0;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--mut);padding:11px 2px;font-size:15px}
+.tabs button.on{color:#c9a84c;border-bottom-color:#c9a84c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -35,7 +39,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 <body>
 <div id="bar">
   <div class="riga"><button id="meno">−</button><button id="piu">+</button><button id="bAnno">│ Anno</button><button id="bVia">★ ✕</button><button id="reset">↺ Tutto</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button></div>
-  <div class="riga"><button id="bLiv">Livello</button><button id="bZona">Zona</button><button id="bEventi">Eventi</button><button id="bPeriodo">Anni</button><button id="bNascosti">Nascosti</button></div>
+  <div class="riga tabs"><button id="bLiv">Livello</button><button id="bZona">Zona</button><button id="bEventi">Eventi</button><button id="bPeriodo">Anni</button><button id="bNascosti">Nascosti</button></div>
 </div>
 <canvas id="c"></canvas>
 <div id="card" hidden></div>
@@ -60,7 +64,7 @@ const inverti=(l,v)=>{const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);salva();}
 
 function disegna(){
   const fg=css('--fg'), mut=css('--mut'), line=css('--line'), bg=css('--bg');
-  g.clearRect(0,0,W,H); hit=[];
+  g.setTransform(dpr,0,0,dpr,0,0); g.textAlign='left'; g.clearRect(0,0,W,H); hit=[];
   const passo=[1,5,10,25,50,100,250,500].find(p=>p*ppa>=55)||1000;
 
   // disposizione eventi: l'altezza in alto si adatta alle righe usate
@@ -106,7 +110,7 @@ function disegna(){
       g.fillText(testo,Math.max(sx,Math.min(4,sx+w-g.measureText(testo).width)),yy+14);
       g.fillStyle=ev?'#c9a84c':area.colore;
       if(p.att) for(let d=sx;d<sx+w;d+=10) g.fillRect(d,yy+19,6,7);
-      else { g.beginPath(); g.roundRect(sx,yy+19,w,7,4); g.fill(); }
+      else { g.beginPath(); if(g.roundRect) g.roundRect(sx,yy+19,w,7,4); else g.rect(sx,yy+19,w,7); g.fill(); }
       g.globalAlpha=1;
       hit.push({x:sx,y:yy,w:largo,h:RIGA,p,nomeArea:area.nome});
     }
@@ -141,16 +145,17 @@ function disegna(){
 function limita(){ scrollY=Math.max(0,Math.min(scrollY,altezza-(H-TOP-ASSE))); }
 function zoom(f,px){ const a=inizio+px/ppa; ppa=Math.max(.4,Math.min(80,ppa*f)); inizio=a-px/ppa; disegna(); }
 function sposta(dx,dy){ inizio-=dx/ppa; scrollY-=dy; limita(); disegna(); }
-function apri(html,alto){ k.innerHTML=html; k.hidden=false; k.className=alto?'alto':''; k.style.top=alto?c.offsetTop+6+'px':''; }
-function scelta(titolo,voci,attuale,fai){
-  apri(`<b>${titolo}</b><p>${voci.map(([v,n],i)=>`<button data-i="${i}" class="${v===attuale?'on':''}">${n}</button>`).join(' ')}</p>`,true);
+function apri(html,alto,tab){ k.innerHTML=html; k.hidden=false; k.className=alto?'alto':''; k.style.top=alto?c.offsetTop+6+'px':''; k.dataset.tab=tab||''; marca(); }
+function marca(){ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',!k.hidden&&b.id===k.dataset.tab)); }
+function scelta(titolo,voci,attuale,fai,tab){
+  apri(`<b>${titolo}</b><p>${voci.map(([v,n],i)=>`<button data-i="${i}" class="${v===attuale?'on':''}">${n}</button>`).join(' ')}</p>`,true,tab);
   k.querySelectorAll('button').forEach(b=>b.onclick=()=>{fai(voci[b.dataset.i][0]);scrollY=0;chiudi();disegna();});
 }
-$('bLiv').onclick=()=>scelta('Livello di dettaglio',[[0,'Automatico'],[1,'Fondamentali'],[2,'+ Rilevanti'],[3,'Tutti']],livello,v=>livello=v);
-$('bZona').onclick=()=>scelta('Area geografica',[['','Tutto il mondo'],['E','Europa'],['A','Asia e M. Oriente']],zona,v=>zona=v);
+$('bLiv').onclick=()=>scelta('Livello di dettaglio',[[0,'Automatico'],[1,'Fondamentali'],[2,'+ Rilevanti'],[3,'Tutti']],livello,v=>livello=v,'bLiv');
+$('bZona').onclick=()=>scelta('Area geografica',[['','Tutto il mondo'],['E','Europa'],['A','Asia e M. Oriente']],zona,v=>zona=v,'bZona');
 $('bVia').onclick=()=>{S.evid=[];salva();chiudi();disegna();};
 $('bTema').onclick=()=>{S.tema=document.documentElement.dataset.theme==='dark'?'light':'dark';salva();tema(S.tema);disegna();};
-const chiudi=()=>k.hidden=true;
+const chiudi=()=>{k.hidden=true;marca();};
 
 function scheda(t){
   if(t.e) return apri(`<b>${t.e[1]}</b><p>${fmt(t.e[0])} · ${CAT[t.e[3]][0]}</p>`);
@@ -166,11 +171,11 @@ function scheda(t){
 }
 
 $('bEventi').onclick=()=>{
-  apri('<b>Eventi in alto</b>'+Object.entries(CAT).map(([id,[n,col]])=>`<label style="color:${col}"><input type="checkbox" style="width:auto" data-c="${id}"${S.noCat.includes(id)?'':' checked'}> ${n}</label>`).join(''),true);
+  apri('<b>Eventi in alto</b>'+Object.entries(CAT).map(([id,[n,col]])=>`<label style="color:${col}"><input type="checkbox" style="width:auto" data-c="${id}"${S.noCat.includes(id)?'':' checked'}> ${n}</label>`).join(''),true,'bEventi');
   k.querySelectorAll('input').forEach(i=>i.onchange=()=>{inverti(S.noCat,i.dataset.c);disegna();});
 };
 function nascosti(){
-  apri('<b>Personaggi nascosti</b>'+(S.nascosti.map((n,i)=>`<p><button data-i="${i}">Ripristina</button> ${n}</p>`).join('')||'<p>Nessuno.</p>'),true);
+  apri('<b>Personaggi nascosti</b>'+(S.nascosti.map((n,i)=>`<p><button data-i="${i}">Ripristina</button> ${n}</p>`).join('')||'<p>Nessuno.</p>'),true,'bNascosti');
   k.querySelectorAll('button').forEach(b=>b.onclick=()=>{inverti(S.nascosti,S.nascosti[b.dataset.i]);nascosti();disegna();});
 }
 $('bNascosti').onclick=nascosti;
@@ -188,25 +193,36 @@ function ruota(passo,val,cambia){
   return rw;
 }
 $('bPeriodo').onclick=()=>{
-  const V=[dal??1550,al??1650], R=[], campi=[]; let passo=10;
-  apri(`<b>Periodo</b><div class="col" id="cols"></div><p>Passo della rotella: ${[1,10,100].map(s=>`<button data-s="${s}">${s}</button>`).join(' ')}</p><button id="ok">Applica</button> <button id="no">Togli filtro</button>`,true);
-  const mostra=i=>{campi[i].num.value=Math.abs(V[i]);campi[i].era.textContent=V[i]<0?'a.C.':'d.C.';};
-  const costruisci=()=>{
-    $('cols').innerHTML='';
-    k.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===passo));
-    [0,1].forEach(i=>{
-      const d=document.createElement('div');
-      d.innerHTML=`${i?'Al':'Dal'}<br><input type="number" min="0" inputmode="numeric"> <button>d.C.</button>`;
-      campi[i]={num:d.querySelector('input'),era:d.querySelector('button')};
-      campi[i].num.oninput=()=>{V[i]=(V[i]<0?-1:1)*(+campi[i].num.value||0);R[i].vai(V[i]);};
-      campi[i].era.onclick=()=>{V[i]=-V[i];mostra(i);R[i].vai(V[i]);};
-      R[i]=ruota(passo,V[i],v=>{V[i]=v;mostra(i);});
-      d.append(R[i]); $('cols').append(d); mostra(i);
-    });
+  const V=[dal??1550,al??1650], campi=[]; let passo=10, att=0, R=null;
+  apri(`<b>Periodo</b><p>Scegli Dal o Al, poi scrivi l'anno o gira la rotella.</p><div class="col" id="cols"></div><p id="avv" style="color:#d9534f"></p><div class="riga" id="passi">${[1,10,100].map(s=>`<button data-s="${s}">${s===1?'1 anno':s+' anni'}</button>`).join('')}</div><p></p><div id="rot"></div><p></p><div class="riga"><button id="inv">⇄ Inverti</button><button id="ok">Applica</button><button id="no">Togli filtro</button></div>`,true,'bPeriodo');
+  const mostra=i=>{
+    campi[i].num.value=Math.abs(V[i]); campi[i].era.textContent=V[i]<0?'a.C.':'d.C.';
+    $('avv').textContent=V[0]>V[1]?'"Dal" viene dopo "Al": con Applica li metto in ordine.':'';
   };
-  k.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{passo=+b.dataset.s;costruisci();});
-  costruisci();
-  $('ok').onclick=()=>{const [a,b]=V;if(b<=a)return;dal=a;al=b;inizio=a-(b-a)*.05;ppa=W/((b-a)*1.1);scrollY=0;chiudi();disegna();};
+  const scegli=i=>{ att=i; campi.forEach((f,j)=>f.box.classList.toggle('sel',j===i)); if(R) R.vai(V[i]); };
+  const rotella=()=>{
+    $('rot').innerHTML='';
+    k.querySelectorAll('#passi button').forEach(b=>b.classList.toggle('on',+b.dataset.s===passo));
+    R=ruota(passo,V[att],v=>{V[att]=v;mostra(att);});
+    $('rot').append(R);
+  };
+  [0,1].forEach(i=>{
+    const box=document.createElement('div'); box.className='camp';
+    box.innerHTML=`${i?'Al':'Dal'}<br><input type="number" min="0" inputmode="numeric"> <button>d.C.</button>`;
+    const num=box.querySelector('input'), era=box.querySelector('button');
+    campi[i]={box,num,era};
+    box.onclick=()=>scegli(i);
+    num.oninput=()=>{V[i]=(V[i]<0?-1:1)*(+num.value||0);mostra(i);R.vai(V[i]);};
+    era.onclick=e=>{e.stopPropagation();scegli(i);V[i]=-V[i];mostra(i);R.vai(V[i]);};
+    $('cols').append(box);
+  });
+  k.querySelectorAll('#passi button').forEach(b=>b.onclick=()=>{passo=+b.dataset.s;rotella();});
+  rotella(); scegli(0); mostra(0); mostra(1);
+  $('inv').onclick=()=>{V.reverse();mostra(0);mostra(1);R.vai(V[att]);};
+  $('ok').onclick=()=>{
+    const [a,b]=[...V].sort((p,q)=>p-q); if(a===b) return;
+    dal=a;al=b;inizio=a-(b-a)*.05;ppa=W/((b-a)*1.1);scrollY=0;chiudi();disegna();
+  };
   $('no').onclick=()=>{dal=al=null;chiudi();disegna();};
 };
 $('bAnno').onclick=()=>{linea=linea===null?Math.round(inizio+W/2/ppa):null;$('bAnno').classList.toggle('on',linea!==null);disegna();};
@@ -258,12 +274,19 @@ $('reset').onclick=()=>{
   S.nascosti=[];S.evid=[];salva();chiuse.clear();contemporanei=dal=al=null;
   livello=0;zona='';chiudi();scrollY=0;disegna();
 };
+let dpr=1;
 function misura(){
-  const r=c.getBoundingClientRect(), d=devicePixelRatio||1;
-  W=r.width;H=r.height;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+  const r=c.getBoundingClientRect(); dpr=devicePixelRatio||1;
+  W=r.width;H=r.height;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
   limita();disegna();
 }
 new ResizeObserver(()=>{ if(!W) ppa=c.clientWidth/205; misura(); }).observe(c);
+// i tab si chiudono toccandoli di nuovo
+['bLiv','bZona','bEventi','bPeriodo','bNascosti'].forEach(id=>{const f=$(id).onclick;$(id).onclick=()=>(!k.hidden&&k.dataset.tab===id)?chiudi():f();});
+// dopo una pausa Android può azzerare il disegno: lo rifacciamo da capo
+addEventListener('visibilitychange',()=>{if(!document.hidden)misura();});
+addEventListener('pageshow',misura);
+c.addEventListener('contextrestored',misura);
 // tasto Indietro: chiude riquadri e schede, ma nell'app installata non la fa chiudere
 if(matchMedia('(display-mode: standalone)').matches){
   const arma=()=>history.pushState({mh:1},'');
