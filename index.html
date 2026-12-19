@@ -18,7 +18,7 @@
 .pag{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
 #gran{font-size:44px;text-align:center;line-height:1.1}
 #dial{touch-action:none;display:block;margin:0 auto;width:min(72vw,30vh);height:auto}
-#bTema{font-size:24px}.camp{cursor:pointer}
+#bTema{font-size:18px}.camp{cursor:pointer}
 .col{display:flex;gap:12px}.col>div{flex:1;min-width:0}
 .col input{width:58%}
 .camp{border:1px solid var(--line);border-radius:12px;padding:8px}.camp.sel{border-color:#c9a84c}
@@ -28,6 +28,10 @@
 .rg{border-bottom:1px solid var(--line);padding:8px 0}
 .rg small{color:var(--mut)}
 .rg button{margin-top:6px}
+#bar>.riga:first-child button{padding:3px 2px}
+#cerca{width:100%;border-radius:16px}
+.tasti{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tasti button{padding:12px 0;font-size:22px;border-radius:12px;touch-action:manipulation}
 .tabs button.on{color:#c9a84c;border-bottom-color:#c9a84c}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
@@ -45,6 +49,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 <body>
 <div id="bar">
   <div class="riga"><button id="meno">−</button><button id="piu">+</button><button id="bAnno">│ Anno</button><button id="bVia">★ ✕</button><button id="reset">↺ Tutto</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button></div>
+  <input id="cerca" type="search" placeholder="Cerca un nome…" autocomplete="off">
   <div class="riga tabs"><button id="bLiv">Livello</button><button id="bZona">Zona</button><button id="bEventi">Eventi</button><button id="bPeriodo">Anni</button><button id="bNascosti">Nascosti</button><button id="bWiki">Wiki</button></div>
 </div>
 <canvas id="c"></canvas>
@@ -54,13 +59,14 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d'), k=$('card');
 const CAT={p:['Storici e politici','#d9534f'],s:['Sociali e religiosi','#a45ec4'],c:['Culturali','#3f9d6b'],i:['Invenzioni e scoperte','#3d9bd0']};
 const ASSE=28, RIGA=32, TESTA=26, LIV=['','Fondamentale','Rilevante','Contorno'];
-let S={mod:{},nascosti:[],evid:[],noCat:[],wd:{},extra:[]};
+let S={mod:{},nascosti:[],evid:[],noCat:[],wd:{},extra:[],canc:[]};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mh')))}catch(e){}
 const salva=()=>{try{localStorage.setItem('mh',JSON.stringify(S))}catch(e){}};
 S.extra.forEach(e=>PERSONE.push(Object.assign({},e)));
+S.canc.forEach(n=>{const i=PERSONE.findIndex(p=>p.nome===n);if(i>=0)PERSONE.splice(i,1);});
 PERSONE.forEach(p=>Object.assign(p,S.mod[p.nome]));
 let W,H,TOP=30,inizio=1485,ppa=1,scrollY=0,altezza=0,hit=[];
-let contemporanei=null, dal=null, al=null, linea=null, livello=0, zona='';
+let contemporanei=null, dal=null, al=null, linea=null, livello=0, zona='', trovato=null;
 const tema=t=>{document.documentElement.dataset.theme=t;};
 tema(S.tema||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 const chiuse=new Set();
@@ -92,9 +98,9 @@ function disegna(){
   g.save(); g.beginPath(); g.rect(0,TOP,W,H-TOP-ASSE); g.clip();
   let y=TOP-scrollY;
   for(const area of AREE){
-    const lista=PERSONE.filter(p=>p.area===area.id && (p.imp<=lv||S.evid.includes(p.nome)) && (!zona||p.zona===zona)
+    const lista=PERSONE.filter(p=>p.area===area.id && (p===trovato||((p.imp<=lv||S.evid.includes(p.nome)) && (!zona||p.zona===zona)
       && !S.nascosti.includes(p.nome) && (!contemporanei||(p.n<=contemporanei.m&&p.m>=contemporanei.n))
-      && (dal===null||p.m>=dal) && (al===null||p.n<=al)).sort((a,b)=>a.n-b.n);
+      && (dal===null||p.m>=dal) && (al===null||p.n<=al)))).sort((a,b)=>a.n-b.n);
     const chiusa=chiuse.has(area.id);
     g.font='bold 12px system-ui'; g.fillStyle=area.colore;
     g.fillText((chiusa?'▸ ':'▾ ')+area.nome.toUpperCase()+' ('+lista.length+')',8,y+17);
@@ -103,7 +109,7 @@ function disegna(){
     if(chiusa) continue;
     const righe=[];
     for(const p of lista){
-      const ev=S.evid.includes(p.nome);
+      const ev=S.evid.includes(p.nome)||p===trovato;
       g.font=(ev?'bold ':'')+'13px system-ui';
       const eta=linea!==null&&linea>=p.n&&linea<=p.m&&!p.att?' · '+(linea-p.n):'';
       const testo=p.nome+eta, sx=x(p.n), w=Math.max(x(p.m)-sx,3), largo=Math.max(w,g.measureText(testo).width);
@@ -160,7 +166,7 @@ function scelta(titolo,voci,attuale,fai,tab){
 }
 $('bLiv').onclick=()=>scelta('Livello di dettaglio',[[0,'Automatico'],[1,'Fondamentali'],[2,'+ Rilevanti'],[3,'Tutti']],livello,v=>livello=v,'bLiv');
 $('bZona').onclick=()=>scelta('Area geografica',[['','Tutto il mondo'],['E','Europa'],['A','Asia e M. Oriente']],zona,v=>zona=v,'bZona');
-$('bVia').onclick=()=>{S.evid=[];salva();chiudi();disegna();};
+$('bVia').onclick=()=>{S.evid=[];trovato=null;qs.value='';salva();chiudi();disegna();};
 $('bTema').onclick=()=>{S.tema=document.documentElement.dataset.theme==='dark'?'light':'dark';salva();tema(S.tema);disegna();};
 const chiudi=()=>{k.hidden=true;marca();};
 
@@ -170,12 +176,17 @@ function scheda(t){
   apri(`<b>${p.nome}</b><p>${p.att?'Attivo':'Vita'} ${fmt(p.n)}–${fmt(p.m)}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}
   <p>Importanza<br>${opz('imp',[1,2,3].map(i=>[i,LIV[i]]))}</p>
   <p>Area geografica<br>${opz('zona',[['E','Europa'],['A','Asia e M. Oriente']])}</p>
-  <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button>${p.q?' <button id="del">Elimina</button>':''}</p>`);
+  <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button> <button id="mod">Modifica</button> <button id="del">Elimina</button></p>`);
   k.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{p[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;S.mod[p.nome]=Object.assign(S.mod[p.nome]||{},{imp:p.imp,zona:p.zona});salva();disegna();scheda(t);});
   $('evi').onclick=()=>{inverti(S.evid,p.nome);chiudi();disegna();};
   $('cont').onclick=()=>{contemporanei=p;scrollY=0;chiudi();disegna();};
   $('via').onclick=()=>{inverti(S.nascosti,p.nome);chiudi();disegna();};
-  if($('del')) $('del').onclick=()=>{S.extra=S.extra.filter(e=>e.q!==p.q);delete S.wd[p.nome];PERSONE.splice(PERSONE.indexOf(p),1);salva();chiudi();disegna();};
+  $('mod').onclick=()=>modulo(p);
+  $('del').onclick=()=>{
+    if(!confirm('Eliminare '+p.nome+'?')) return;
+    if(estra(p)) S.extra=S.extra.filter(e=>e.nome!==p.nome); else S.canc.push(p.nome);
+    delete S.wd[p.nome]; PERSONE.splice(PERSONE.indexOf(p),1); salva(); chiudi(); disegna();
+  };
 }
 
 $('bEventi').onclick=()=>{
@@ -223,11 +234,13 @@ $('bPeriodo').onclick=()=>{
       d.onpointerup=d.onpointercancel=()=>{ang=null;};
       giraDial();
     } else {
-      a.innerHTML=`<div class="riga"><input id="num" type="number" min="0" inputmode="numeric" style="flex:1;min-width:0;font-size:36px;text-align:center"><button id="era" style="flex:none;padding:0 18px;font-size:20px"></button></div>`;
-      const segno=()=>{$('era').textContent=V[att]<0?'a.C.':'d.C.';};
-      $('num').value=Math.abs(V[att]); segno();
-      $('num').oninput=()=>{V[att]=(V[att]<0?-1:1)*(+$('num').value||0);aggiorna();};
-      $('era').onclick=()=>{V[att]=-V[att];segno();aggiorna();};
+      a.innerHTML='<div id="gran"></div><div id="tk"></div>';
+      const mostraG=()=>{$('gran').textContent=et(V[att]);}; mostraG();
+      tastierino($('tk'),()=>V[att],n=>{V[att]=n;mostraG();aggiorna();},MIN,MAX);
+
+
+
+
     }
   };
   [0,1].forEach(j=>{
@@ -292,7 +305,7 @@ $('piu').onclick=()=>zoom(1.4,W/2);
 $('meno').onclick=()=>zoom(1/1.4,W/2);
 $('reset').onclick=()=>{
   S.nascosti=[];S.evid=[];salva();chiuse.clear();contemporanei=dal=al=null;
-  livello=0;zona='';chiudi();scrollY=0;disegna();
+  livello=0;zona='';trovato=null;qs.value='';chiudi();scrollY=0;disegna();
 };
 let dpr=1;
 function misura(){
@@ -301,6 +314,78 @@ function misura(){
   limita();disegna();
 }
 new ResizeObserver(()=>{ if(!W) ppa=c.clientWidth/205; misura(); }).observe(c);
+// ---- ricerca nome, tastierino interno, inserimento e modifica a mano ----
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const estra=p=>S.extra.some(e=>e.nome===p.nome);
+const qs=$('cerca');
+function vaiA(p){
+  trovato=p; chiuse.delete(p.area);
+  inizio=(p.n+p.m)/2-W/2/ppa; scrollY=0; disegna();
+  const h=hit.find(h=>h.p===p); if(h) scrollY=Math.max(0,h.y-TOP-8);
+  limita(); disegna();
+}
+qs.oninput=()=>{
+  const t=norm(qs.value.trim());
+  if(!t){ if(trovato){trovato=null;disegna();} chiudi(); return; }
+  const r=PERSONE.filter(p=>norm(p.nome).includes(t)).slice(0,8);
+  apri(r.length?r.map((p,i)=>`<p style="margin:2px 0"><button data-i="${i}" style="width:100%;text-align:left">${esc(p.nome)} <small>${fmt(p.n)}–${fmt(p.m)}</small></button></p>`).join(''):'<p>Nessun nome.</p>',true,'');
+  k.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const p=r[b.dataset.i];chiudi();qs.blur();vaiA(p);});
+};
+qs.onkeydown=e=>{ if(e.key==='Enter'){ const b=k.querySelector('button[data-i]'); if(b) b.click(); qs.blur(); } };
+
+// tastierino numerico interno: niente tastiera di sistema, niente segno meno (a.C./d.C. con un tasto)
+function tastierino(box,leggi,scrivi,MIN,MAX){
+  let neg=leggi()<0, ab=Math.abs(leggi());
+  box.innerHTML=`<div class="tasti">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-t="${n}">${n}</button>`).join('')}<button data-t="e" style="font-size:16px"></button><button data-t="0">0</button><button data-t="b">⌫</button></div>`;
+  const era=()=>{box.querySelector('[data-t=e]').textContent=neg?'a.C.':'d.C.';};
+  box.onclick=e=>{
+    const b=e.target.closest('button[data-t]'); if(!b) return;
+    const t=b.dataset.t;
+    if(t==='e') neg=!neg; else if(t==='b') ab=Math.floor(ab/10); else if(ab*10+ +t<=9999) ab=ab*10+ +t;
+    const n=Math.max(MIN,Math.min(MAX,(neg?-1:1)*ab)); ab=Math.abs(n);
+    era(); scrivi(n);
+  };
+  era();
+}
+const rinomina=(a,b)=>{
+  [S.evid,S.nascosti].forEach(l=>{const i=l.indexOf(a);if(i>=0)l[i]=b;});
+  ['wd','mod'].forEach(o=>{if(S[o][a]){S[o][b]=S[o][a];delete S[o][a];}});
+};
+function modulo(p,fine){
+  const s={V:[p?p.n:1500,p?p.m:1600],area:p?p.area:AREE[0].id,imp:p?p.imp:2,zona:p?p.zona:'E',att:p?!!p.att:false};
+  let sel=0;
+  const et=v=>v<0?fmt(v):v+' d.C.';
+  const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(p?p.nome:'')}" ${p&&!estra(p)?'readonly':''} style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em"></div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gr('zona',[['E','Europa'],['A','Asia e M. Oriente']])}<p></p><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
+  const campi=[0,1].map(j=>{const f=document.createElement('div');f.className='camp';f.onclick=()=>{sel=j;agg();tk();};$('mc').append(f);return f;});
+  const agg=()=>{
+    campi.forEach((f,j)=>{f.innerHTML=`<small>${j?'Morte o fine':'Nascita o inizio'}</small><br><b>${et(s.V[j])}</b>`;f.classList.toggle('sel',j===sel);});
+    k.querySelectorAll('button[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f==='att'?s.att:String(s[b.dataset.f])===b.dataset.v));
+  };
+  const tk=()=>tastierino($('mk'),()=>s.V[sel],n=>{s.V[sel]=n;agg();},-3000,2100);
+  k.querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.f==='att') s.att=!s.att; else s[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;
+    agg();
+  });
+  agg(); tk();
+  $('ma').onclick=chiudi;
+  $('ms').onclick=()=>{
+    const nome=$('mn').value.trim(), n=s.V[0], m=s.V[1], er=t=>{$('mav').textContent=t;};
+    if(!nome) return er('Manca il nome.');
+    if(n>=m) return er('La data iniziale deve precedere quella finale.');
+    if(PERSONE.some(q=>q!==p&&q.nome.toLowerCase()===nome.toLowerCase())) return er('Esiste già un personaggio con questo nome.');
+    const dati={n,m,area:s.area,imp:s.imp,zona:s.zona,att:s.att};
+    if(p){
+      if(nome!==p.nome){ const e0=S.extra.find(e=>e.nome===p.nome); rinomina(p.nome,nome); if(e0) e0.nome=nome; p.nome=nome; }
+      Object.assign(p,dati); S.mod[p.nome]=Object.assign(S.mod[p.nome]||{},dati);
+      const e1=S.extra.find(e=>e.nome===p.nome); if(e1) Object.assign(e1,dati);
+    } else {
+      const q=Object.assign({nome},dati); S.extra.push(Object.assign({},q)); PERSONE.push(q); S.evid.push(nome);
+    }
+    salva(); chiudi(); disegna();
+  };
+}
+
 // ---- Wikidata: date, immagini, link a Wikipedia ----
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
 const WD='https://www.wikidata.org/w/api.php?format=json&origin=*&';
@@ -338,8 +423,8 @@ function infoWiki(p){
 }
 
 function wiki(){
-  apri(`<div class="pag"><div class="riga"><button id="wv">Verifica date</button><button id="wa">Aggiungi personaggio</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>Verifica date</b> confronta i personaggi attuali con Wikidata e ti lascia scegliere cosa correggere.<br><b>Aggiungi personaggio</b> cerca un nome e lo importa.</p></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
-  $('wx').onclick=chiudi; $('wv').onclick=verificaUI; $('wa').onclick=aggiungiUI;
+  apri(`<div class="pag"><div class="riga"><button id="wv">Verifica</button><button id="wa">Da Wikidata</button><button id="wm">A mano</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>Verifica date</b> confronta i personaggi attuali con Wikidata e ti lascia scegliere cosa correggere.<br><b>Aggiungi personaggio</b> cerca un nome e lo importa.</p></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
+  $('wx').onclick=chiudi; $('wv').onclick=verificaUI; $('wa').onclick=aggiungiUI; $('wm').onclick=()=>modulo(null);
 }
 $('bWiki').onclick=wiki;
 
