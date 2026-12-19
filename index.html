@@ -12,7 +12,13 @@
 :root{color-scheme:light;--bg:#faf8f3;--fg:#222;--mut:#777;--line:#ddd8cc;--card:#fff}
 :root[data-theme=dark]{color-scheme:dark;--bg:#141414;--fg:#eee;--mut:#999;--line:#333;--card:#222}
 #card.alto{bottom:auto}
-.riga{display:flex;gap:6px;overflow-x:auto}
+.riga{display:flex;gap:6px}
+.riga button{flex:1 1 0;min-width:0;padding:9px 2px;touch-action:manipulation}
+.rw{position:relative}.rw::after{content:"";position:absolute;left:0;right:0;top:34px;height:34px;border:1px solid #c9a84c;border-width:1px 0;pointer-events:none}
+.ruota{height:102px;overflow-y:scroll;scroll-snap-type:y mandatory;padding:34px 0;text-align:center;scrollbar-width:none}
+.ruota div{height:34px;line-height:34px;scroll-snap-align:center}
+.col{display:flex;gap:12px}.col>div{flex:1;min-width:0}
+.col input{width:58%}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -29,7 +35,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 <body>
 <div id="bar">
   <div class="riga"><button id="meno">−</button><button id="piu">+</button><button id="bAnno">│ Anno</button><button id="bVia">★ ✕</button><button id="reset">↺ Tutto</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button></div>
-  <div class="riga"><button id="bLiv">Livello ▾</button><button id="bZona">Zona ▾</button><button id="bEventi">Eventi ▾</button><button id="bPeriodo">Anni ▾</button><button id="bNascosti">Nascosti ▾</button></div>
+  <div class="riga"><button id="bLiv">Livello</button><button id="bZona">Zona</button><button id="bEventi">Eventi</button><button id="bPeriodo">Anni</button><button id="bNascosti">Nascosti</button></div>
 </div>
 <canvas id="c"></canvas>
 <div id="card" hidden></div>
@@ -48,6 +54,7 @@ const tema=t=>{document.documentElement.dataset.theme=t;};
 tema(S.tema||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
 const chiuse=new Set();
 const x=a=>(a-inizio)*ppa;
+const fmt=a=>a<0?-a+' a.C.':String(a);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const inverti=(l,v)=>{const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);salva();};
 
@@ -63,10 +70,10 @@ function disegna(){
     const ex=x(e[0]), w=g.measureText(e[1]).width+14;
     if(ex<-200||ex>W) continue;
     let i=corsie.findIndex(r=>r.every(([s,f])=>ex+w<s||ex>f));
-    if(i<0){ if(corsie.length===4) continue; i=corsie.push([])-1; }
+    if(i<0){ if(corsie.length===3) continue; i=corsie.push([])-1; }
     corsie[i].push([ex,ex+w]); messi.push({e,ex,w,y:6+i*21});
   }
-  TOP=Math.max(1,corsie.length)*21+10;
+  TOP=3*21+10; // altezza fissa: tre righe di eventi
 
   if(dal!==null){ g.fillStyle='rgba(201,168,76,.09)'; g.fillRect(x(dal),TOP,x(al)-x(dal),H-TOP-ASSE); }
   for(let a=Math.ceil(inizio/passo)*passo;x(a)<W;a+=passo){ g.fillStyle=line; g.fillRect(x(a),TOP,1,H-TOP-ASSE); }
@@ -117,17 +124,17 @@ function disegna(){
   }
   g.fillStyle=bg; g.fillRect(0,H-ASSE,W,ASSE); g.fillStyle=line; g.fillRect(0,H-ASSE,W,1);
   g.fillStyle=mut;
-  for(let a=Math.ceil(inizio/passo)*passo;x(a)<W;a+=passo) g.fillText(a,x(a)+3,H-10);
+  for(let a=Math.ceil(inizio/passo)*passo;x(a)<W;a+=passo) g.fillText(fmt(a),x(a)+3,H-10);
   if(dal!==null) for(const a of [dal,al]){
     g.fillStyle='rgba(201,168,76,.55)'; g.fillRect(x(a),TOP,1,H-TOP-ASSE);
-    g.fillStyle=bg; g.fillRect(x(a)-22,H-ASSE+3,44,20);
-    g.strokeStyle='#c9a84c'; g.strokeRect(x(a)-22,H-ASSE+3,44,20);
-    g.fillStyle=fg; g.fillText(a,x(a)-14,H-10);
+    g.fillStyle=bg; g.fillRect(x(a)-32,H-ASSE+3,64,20);
+    g.strokeStyle='#c9a84c'; g.strokeRect(x(a)-32,H-ASSE+3,64,20);
+    g.fillStyle=fg; g.textAlign='center'; g.fillText(fmt(a),x(a),H-10); g.textAlign='left';
   }
   if(linea!==null){
     g.fillStyle='#c9a84c'; g.fillRect(x(linea)-1,TOP,2,H-TOP-ASSE);
-    g.fillRect(x(linea)-24,H-ASSE+3,48,20);
-    g.fillStyle='#141414'; g.fillText(linea,x(linea)-14,H-10);
+    g.fillRect(x(linea)-32,H-ASSE+3,64,20);
+    g.fillStyle='#141414'; g.textAlign='center'; g.fillText(fmt(linea),x(linea),H-10); g.textAlign='left';
   }
 }
 
@@ -146,9 +153,9 @@ $('bTema').onclick=()=>{S.tema=document.documentElement.dataset.theme==='dark'?'
 const chiudi=()=>k.hidden=true;
 
 function scheda(t){
-  if(t.e) return apri(`<b>${t.e[1]}</b><p>${t.e[0]} · ${CAT[t.e[3]][0]}</p>`);
+  if(t.e) return apri(`<b>${t.e[1]}</b><p>${fmt(t.e[0])} · ${CAT[t.e[3]][0]}</p>`);
   const p=t.p, opz=(campo,voci)=>voci.map(([v,n])=>`<button data-f="${campo}" data-v="${v}" class="${p[campo]==v?'on':''}">${n}</button>`).join(' ');
-  apri(`<b>${p.nome}</b><p>${p.att?'Attivo':'Vita'} ${p.n}–${p.m}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>
+  apri(`<b>${p.nome}</b><p>${p.att?'Attivo':'Vita'} ${fmt(p.n)}–${fmt(p.m)}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>
   <p>Importanza<br>${opz('imp',[1,2,3].map(i=>[i,LIV[i]]))}</p>
   <p>Area geografica<br>${opz('zona',[['E','Europa'],['A','Asia e M. Oriente']])}</p>
   <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button></p>`);
@@ -167,9 +174,39 @@ function nascosti(){
   k.querySelectorAll('button').forEach(b=>b.onclick=()=>{inverti(S.nascosti,S.nascosti[b.dataset.i]);nascosti();disegna();});
 }
 $('bNascosti').onclick=nascosti;
+// rotella degli anni: elenco a scorrimento con aggancio; cambia() parte solo se la muove la persona
+function ruota(passo,val,cambia){
+  const MIN=-3000, MAX=2100, IT=34, base=Math.ceil(MIN/passo)*passo;
+  const rw=document.createElement('div'), el=document.createElement('div'); rw.className='rw'; el.className='ruota'; rw.append(el);
+  let h='', att=0;
+  for(let v=base;v<=MAX;v+=passo) h+=`<div>${fmt(v)}</div>`;
+  el.innerHTML=h;
+  ['pointerdown','touchstart','wheel'].forEach(ev=>el.addEventListener(ev,()=>att=Date.now(),{passive:true}));
+  el.onscroll=()=>{ if(Date.now()-att<400){ att=Date.now(); cambia(base+Math.round(el.scrollTop/IT)*passo); } };
+  rw.vai=v=>{ el.scrollTop=Math.round((v-base)/passo)*IT; };
+  setTimeout(()=>rw.vai(val));
+  return rw;
+}
 $('bPeriodo').onclick=()=>{
-  apri(`<b>Periodo</b><p>Dal <input id="da" type="number" value="${dal??1550}"> al <input id="a" type="number" value="${al??1650}"></p><button id="ok">Applica</button> <button id="no">Togli filtro</button>`,true);
-  $('ok').onclick=()=>{const a=+$('da').value,b=+$('a').value;if(b<=a)return;dal=a;al=b;inizio=a-(b-a)*.05;ppa=W/((b-a)*1.1);scrollY=0;chiudi();disegna();};
+  const V=[dal??1550,al??1650], R=[], campi=[]; let passo=10;
+  apri(`<b>Periodo</b><div class="col" id="cols"></div><p>Passo della rotella: ${[1,10,100].map(s=>`<button data-s="${s}">${s}</button>`).join(' ')}</p><button id="ok">Applica</button> <button id="no">Togli filtro</button>`,true);
+  const mostra=i=>{campi[i].num.value=Math.abs(V[i]);campi[i].era.textContent=V[i]<0?'a.C.':'d.C.';};
+  const costruisci=()=>{
+    $('cols').innerHTML='';
+    k.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',+b.dataset.s===passo));
+    [0,1].forEach(i=>{
+      const d=document.createElement('div');
+      d.innerHTML=`${i?'Al':'Dal'}<br><input type="number" min="0" inputmode="numeric"> <button>d.C.</button>`;
+      campi[i]={num:d.querySelector('input'),era:d.querySelector('button')};
+      campi[i].num.oninput=()=>{V[i]=(V[i]<0?-1:1)*(+campi[i].num.value||0);R[i].vai(V[i]);};
+      campi[i].era.onclick=()=>{V[i]=-V[i];mostra(i);R[i].vai(V[i]);};
+      R[i]=ruota(passo,V[i],v=>{V[i]=v;mostra(i);});
+      d.append(R[i]); $('cols').append(d); mostra(i);
+    });
+  };
+  k.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{passo=+b.dataset.s;costruisci();});
+  costruisci();
+  $('ok').onclick=()=>{const [a,b]=V;if(b<=a)return;dal=a;al=b;inizio=a-(b-a)*.05;ppa=W/((b-a)*1.1);scrollY=0;chiudi();disegna();};
   $('no').onclick=()=>{dal=al=null;chiudi();disegna();};
 };
 $('bAnno').onclick=()=>{linea=linea===null?Math.round(inizio+W/2/ppa):null;$('bAnno').classList.toggle('on',linea!==null);disegna();};
@@ -227,6 +264,13 @@ function misura(){
   limita();disegna();
 }
 new ResizeObserver(()=>{ if(!W) ppa=c.clientWidth/205; misura(); }).observe(c);
+// tasto Indietro: chiude riquadri e schede, ma nell'app installata non la fa chiudere
+if(matchMedia('(display-mode: standalone)').matches){
+  const arma=()=>history.pushState({mh:1},'');
+  let armato=false;
+  addEventListener('pointerup',()=>{if(!armato){armato=true;arma();}});
+  addEventListener('popstate',()=>{if(!k.hidden)chiudi();arma();});
+}
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('sw.js');
 </script>
 </body>
