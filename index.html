@@ -14,9 +14,11 @@
 #card.alto{bottom:auto}
 .riga{display:flex;gap:6px}
 .riga button{flex:1 1 0;min-width:0;padding:9px 2px;touch-action:manipulation}
-.rw{position:relative}.rw::after{content:"";position:absolute;left:0;right:0;top:34px;height:34px;border:1px solid #c9a84c;border-width:1px 0;pointer-events:none}
-.ruota{height:102px;overflow-y:scroll;scroll-snap-type:y mandatory;padding:34px 0;text-align:center;scrollbar-width:none}
-.ruota div{height:34px;line-height:34px;scroll-snap-align:center}
+#card.pieno{top:0;left:0;right:0;bottom:0;max-width:none;max-height:none;border-radius:0;margin:0;border:0;display:flex;flex-direction:column}
+.pag{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+#gran{font-size:44px;text-align:center;line-height:1.1}
+#dial{touch-action:none;display:block;margin:0 auto;width:min(72vw,30vh);height:auto}
+#bTema{font-size:24px}.camp{cursor:pointer}
 .col{display:flex;gap:12px}.col>div{flex:1;min-width:0}
 .col input{width:58%}
 .camp{border:1px solid var(--line);border-radius:12px;padding:8px}.camp.sel{border-color:#c9a84c}
@@ -26,7 +28,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif}
 body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#bar{display:flex;flex-direction:column;gap:6px;padding:8px;flex:none;border-bottom:1px solid var(--line)}
+#bar{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;flex:none}
 button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px 11px;white-space:nowrap}
 button.on{border-color:#c9a84c;color:#c9a84c}
 input{width:90px}
@@ -145,7 +147,7 @@ function disegna(){
 function limita(){ scrollY=Math.max(0,Math.min(scrollY,altezza-(H-TOP-ASSE))); }
 function zoom(f,px){ const a=inizio+px/ppa; ppa=Math.max(.4,Math.min(80,ppa*f)); inizio=a-px/ppa; disegna(); }
 function sposta(dx,dy){ inizio-=dx/ppa; scrollY-=dy; limita(); disegna(); }
-function apri(html,alto,tab){ k.innerHTML=html; k.hidden=false; k.className=alto?'alto':''; k.style.top=alto?c.offsetTop+6+'px':''; k.dataset.tab=tab||''; marca(); }
+function apri(html,alto,tab,pieno){ k.innerHTML=html; k.hidden=false; k.className=alto?'alto'+(pieno?' pieno':''):''; k.style.top=alto?c.offsetTop+(pieno?0:6)+'px':''; k.dataset.tab=tab||''; marca(); }
 function marca(){ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',!k.hidden&&b.id===k.dataset.tab)); }
 function scelta(titolo,voci,attuale,fai,tab){
   apri(`<b>${titolo}</b><p>${voci.map(([v,n],i)=>`<button data-i="${i}" class="${v===attuale?'on':''}">${n}</button>`).join(' ')}</p>`,true,tab);
@@ -179,46 +181,58 @@ function nascosti(){
   k.querySelectorAll('button').forEach(b=>b.onclick=()=>{inverti(S.nascosti,S.nascosti[b.dataset.i]);nascosti();disegna();});
 }
 $('bNascosti').onclick=nascosti;
-// rotella degli anni: elenco a scorrimento con aggancio; cambia() parte solo se la muove la persona
-function ruota(passo,val,cambia){
-  const MIN=-3000, MAX=2100, IT=34, base=Math.ceil(MIN/passo)*passo;
-  const rw=document.createElement('div'), el=document.createElement('div'); rw.className='rw'; el.className='ruota'; rw.append(el);
-  let h='', att=0;
-  for(let v=base;v<=MAX;v+=passo) h+=`<div>${fmt(v)}</div>`;
-  el.innerHTML=h;
-  ['pointerdown','touchstart','wheel'].forEach(ev=>el.addEventListener(ev,()=>att=Date.now(),{passive:true}));
-  el.onscroll=()=>{ if(Date.now()-att<400){ att=Date.now(); cambia(base+Math.round(el.scrollTop/IT)*passo); } };
-  rw.vai=v=>{ el.scrollTop=Math.round((v-base)/passo)*IT; };
-  setTimeout(()=>rw.vai(val));
-  return rw;
-}
 $('bPeriodo').onclick=()=>{
-  const V=[dal??1550,al??1650], campi=[]; let passo=10, att=0, R=null;
-  apri(`<b>Periodo</b><p>Scegli Dal o Al, poi scrivi l'anno o gira la rotella.</p><div class="col" id="cols"></div><p id="avv" style="color:#d9534f"></p><div class="riga" id="passi">${[1,10,100].map(s=>`<button data-s="${s}">${s===1?'1 anno':s+' anni'}</button>`).join('')}</div><p></p><div id="rot"></div><p></p><div class="riga"><button id="inv">⇄ Inverti</button><button id="ok">Applica</button><button id="no">Togli filtro</button></div>`,true,'bPeriodo');
-  const mostra=i=>{
-    campi[i].num.value=Math.abs(V[i]); campi[i].era.textContent=V[i]<0?'a.C.':'d.C.';
+  const MIN=-3000, MAX=2100, V=[dal??1550,al??1650], campi=[];
+  let passo=10, att=0, modo=0; // modo 0 = rotella, 1 = tastierino
+  const et=v=>v<0?fmt(v):v+' d.C.';
+  apri(`<div class="pag"><div class="riga" id="modi"><button>Rotella</button><button>Tastierino</button></div>
+    <div class="col" id="cols"></div><div id="avv" style="color:#d9534f;min-height:2.6em"></div>
+    <div class="riga" id="passi">${[1,10,100].map(s=>`<button data-s="${s}">${s===1?'1 anno':s+' anni'}</button>`).join('')}</div>
+    <div id="area" style="flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:8px"></div>
+    <div class="riga"><button id="inv">⇄ Inverti</button><button id="ok">Applica</button><button id="no">Togli filtro</button></div></div>`,true,'bPeriodo',true);
+  const aggiorna=()=>{
+    campi.forEach((f,j)=>{f.innerHTML=`<small>${j?'Al':'Dal'}</small><br><b>${et(V[j])}</b>`;f.classList.toggle('sel',j===att);});
     $('avv').textContent=V[0]>V[1]?'"Dal" viene dopo "Al": con Applica li metto in ordine.':'';
-  };
-  const scegli=i=>{ att=i; campi.forEach((f,j)=>f.box.classList.toggle('sel',j===i)); if(R) R.vai(V[i]); };
-  const rotella=()=>{
-    $('rot').innerHTML='';
     k.querySelectorAll('#passi button').forEach(b=>b.classList.toggle('on',+b.dataset.s===passo));
-    R=ruota(passo,V[att],v=>{V[att]=v;mostra(att);});
-    $('rot').append(R);
+    k.querySelectorAll('#modi button').forEach((b,i)=>b.classList.toggle('on',i===modo));
   };
-  [0,1].forEach(i=>{
-    const box=document.createElement('div'); box.className='camp';
-    box.innerHTML=`${i?'Al':'Dal'}<br><input type="number" min="0" inputmode="numeric"> <button>d.C.</button>`;
-    const num=box.querySelector('input'), era=box.querySelector('button');
-    campi[i]={box,num,era};
-    box.onclick=()=>scegli(i);
-    num.oninput=()=>{V[i]=(V[i]<0?-1:1)*(+num.value||0);mostra(i);R.vai(V[i]);};
-    era.onclick=e=>{e.stopPropagation();scegli(i);V[i]=-V[i];mostra(i);R.vai(V[i]);};
-    $('cols').append(box);
+  const giraDial=()=>{
+    $('gran').textContent=et(V[att]);
+    $('tacche').setAttribute('transform',`rotate(${(V[att]/passo*10)%360} 100 100)`);
+    $('arco').setAttribute('stroke-dasharray',`${Math.max(2,(V[att]-MIN)/(MAX-MIN)*100)} 100`);
+  };
+  const costruisci=()=>{
+    const a=$('area');
+    if(modo===0){
+      a.innerHTML=`<div id="gran"></div><svg id="dial" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="arco" cx="100" cy="100" r="86" fill="none" stroke="#c9a84c" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 100 100)"/><circle cx="100" cy="100" r="70" fill="var(--card)" stroke="var(--line)"/><g id="tacche">${Array.from({length:36},(_,i)=>`<line x1="100" y1="42" x2="100" y2="54" transform="rotate(${i*10} 100 100)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>`).join('')}</g></svg>`;
+      const d=$('dial'); let ang=null, resto=0;
+      const angolo=e=>{const r=d.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI;};
+      d.onpointerdown=e=>{d.setPointerCapture(e.pointerId);ang=angolo(e);resto=0;};
+      d.onpointermove=e=>{
+        if(ang===null) return;
+        const n=angolo(e); let dd=n-ang; if(dd>180)dd-=360; if(dd<-180)dd+=360; ang=n; resto+=dd;
+        const s=Math.trunc(resto/10);
+        if(s){ resto-=s*10; V[att]=Math.max(MIN,Math.min(MAX,V[att]+s*passo)); if(navigator.vibrate)navigator.vibrate(6); giraDial(); aggiorna(); }
+      };
+      d.onpointerup=d.onpointercancel=()=>{ang=null;};
+      giraDial();
+    } else {
+      a.innerHTML=`<div class="riga"><input id="num" type="number" min="0" inputmode="numeric" style="flex:1;min-width:0;font-size:36px;text-align:center"><button id="era" style="flex:none;padding:0 18px;font-size:20px"></button></div>`;
+      const segno=()=>{$('era').textContent=V[att]<0?'a.C.':'d.C.';};
+      $('num').value=Math.abs(V[att]); segno();
+      $('num').oninput=()=>{V[att]=(V[att]<0?-1:1)*(+$('num').value||0);aggiorna();};
+      $('era').onclick=()=>{V[att]=-V[att];segno();aggiorna();};
+    }
+  };
+  [0,1].forEach(j=>{
+    const f=document.createElement('div'); f.className='camp';
+    f.onclick=()=>{att=j;aggiorna();costruisci();};
+    campi.push(f); $('cols').append(f);
   });
-  k.querySelectorAll('#passi button').forEach(b=>b.onclick=()=>{passo=+b.dataset.s;rotella();});
-  rotella(); scegli(0); mostra(0); mostra(1);
-  $('inv').onclick=()=>{V.reverse();mostra(0);mostra(1);R.vai(V[att]);};
+  k.querySelectorAll('#modi button').forEach((b,i)=>b.onclick=()=>{modo=i;aggiorna();costruisci();});
+  k.querySelectorAll('#passi button').forEach(b=>b.onclick=()=>{passo=+b.dataset.s;aggiorna();if(modo===0)giraDial();});
+  aggiorna(); costruisci();
+  $('inv').onclick=()=>{V.reverse();aggiorna();costruisci();};
   $('ok').onclick=()=>{
     const [a,b]=[...V].sort((p,q)=>p-q); if(a===b) return;
     dal=a;al=b;inizio=a-(b-a)*.05;ppa=W/((b-a)*1.1);scrollY=0;chiudi();disegna();
