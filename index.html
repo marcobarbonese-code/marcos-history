@@ -16,7 +16,7 @@
 .riga button{flex:1 1 0;min-width:0;height:40px;padding:0 2px;touch-action:manipulation}
 #card.pieno{top:0;left:0;right:0;bottom:0;max-width:none;max-height:none;border-radius:0;margin:0;border:0;display:flex;flex-direction:column}
 .pag{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
-#gran{font-size:44px;text-align:center;line-height:1.1}
+#gran{font-size:44px;text-align:center;line-height:1.1;margin:clamp(16px,5.5vh,44px) 0}
 #dial{touch-action:none;display:block;margin:0 auto;width:min(72vw,30vh);height:auto}
 #bTema{font-size:18px}.camp{cursor:pointer}
 .col{display:flex;gap:12px}.col>div{flex:1;min-width:0}
@@ -40,8 +40,8 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px 11px;white-space:nowrap}
 button.on{border-color:#c9a84c;color:#c9a84c}
 input{width:90px}
-input:not([type=checkbox]){border-color:#c9a84c;-webkit-appearance:none;appearance:none}
-input:not([type=checkbox]):focus{outline:none;box-shadow:0 0 0 1px #c9a84c}
+
+input:not([type=checkbox]):focus{outline:none;border-color:#c9a84c}
 input[type=checkbox]{accent-color:#c9a84c}
 #card a{color:#c9a84c}
 canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
@@ -244,7 +244,7 @@ $('bPeriodo').onclick=()=>{
     $('arco').setAttribute('stroke-dasharray',`${Math.max(2,(V[att]-MIN)/(MAX-MIN)*100)} 100`);
   };
   const costruisci=()=>{
-    const a=$('area'); a.style.justifyContent='center'; a.style.overflow=''; a.style.gap='8px'; a.style.paddingBottom='16vh';
+    const a=$('area'); a.style.justifyContent='flex-start'; a.style.overflow=''; a.style.gap='8px'; a.style.paddingBottom='0';
     if(modo===2){ elencoPeriodi(a); return; }
     if(modo===0){
       a.innerHTML=`<div id="gran"></div><svg id="dial" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="arco" cx="100" cy="100" r="86" fill="none" stroke="#c9a84c" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 100 100)"/><circle cx="100" cy="100" r="70" fill="var(--card)" stroke="var(--line)"/><g id="tacche">${Array.from({length:36},(_,i)=>`<line x1="100" y1="42" x2="100" y2="54" transform="rotate(${i*10} 100 100)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>`).join('')}</g></svg>`;
@@ -512,7 +512,7 @@ async function verificaUI(){
 
 function aggiungiUI(){
   const box=$('wb'); box.onclick=null;
-  box.innerHTML=`<div class="riga"><input id="wq" placeholder="Nome, es. Vermeer" style="flex:1;min-width:0;width:auto"><button id="wc" style="flex:none;padding:0 16px">Cerca</button></div><div id="wr"></div>`;
+  box.innerHTML=`<input id="wq" placeholder="Nome, es. Vermeer" style="display:block;width:100%;height:40px;margin-bottom:8px"><button id="wc" style="display:block;width:100%;height:40px;margin-bottom:8px">Cerca</button><div id="wr"></div>`;
   const wr=$('wr');
   const vai=async()=>{
     const t=$('wq').value.trim(); if(!t) return;
@@ -595,7 +595,7 @@ function elencoPeriodi(box){
 }
 function periodiWikidata(box){
   box.onclick=null;
-  box.innerHTML=`<div class="riga" style="flex:none;margin-bottom:8px"><input id="pq" placeholder="Es. Cubismo" style="flex:1;min-width:0;width:auto"><button id="pc" style="flex:none;padding:0 14px">Cerca</button><button id="pi" style="flex:none;padding:0 14px">Elenco</button></div><div id="pr"></div>`;
+  box.innerHTML=`<input id="pq" placeholder="Es. Cubismo" style="flex:none;width:100%;height:40px;margin-bottom:8px"><div class="riga" style="flex:none;margin-bottom:8px"><button id="pi">Elenco</button><button id="pc">Cerca</button></div><div id="pr"></div>`;
   const pr=$('pr');
   const vai=async()=>{
     const t=$('pq').value.trim(); if(!t) return;
