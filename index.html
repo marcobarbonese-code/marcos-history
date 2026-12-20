@@ -18,7 +18,8 @@
 .pag{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
 #gran{font-size:44px;text-align:center;line-height:1.1;margin:clamp(16px,5.5vh,44px) 0}
 #dial{touch-action:none;display:block;margin:0 auto;width:min(72vw,30vh);height:auto}
-#bTema{font-size:18px}.camp{cursor:pointer}
+#bar>.riga:first-child button{width:0;font-size:18px}
+.camp{cursor:pointer}
 .col{display:flex;gap:12px}.col>div{flex:1;min-width:0}
 .col input{width:58%}
 .camp{border:1px solid var(--line);border-radius:12px;padding:8px}.camp.sel{border-color:#c9a84c}
@@ -40,7 +41,6 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px 11px;white-space:nowrap}
 button.on{border-color:#c9a84c;color:#c9a84c}
 input{width:90px}
-
 input:not([type=checkbox]):focus{outline:none;border-color:#c9a84c}
 input[type=checkbox]{accent-color:#c9a84c}
 #card a{color:#c9a84c}
@@ -70,7 +70,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 </head>
 <body>
 <div id="bar">
-  <div class="riga"><button id="meno">−</button><button id="piu">+</button><button id="bAnno">│ Anno</button><button id="bVia">★ ✕</button><button id="reset">↺ Tutto</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button></div>
+  <div class="riga"><button id="meno" aria-label="Riduci">−</button><button id="piu" aria-label="Ingrandisci">+</button><button id="bAnno" aria-label="Linea dell’anno">│</button><button id="bVia" aria-label="Togli le evidenze">★ ✕</button><button id="reset" aria-label="Ripristina tutto">↺</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button></div>
   <input id="cerca" type="search" placeholder="Cerca un nome…" autocomplete="off">
   <div class="riga tabs"><button id="bLiv">Livello</button><button id="bZona">Filtri</button><button id="bEventi">Eventi</button><button id="bPeriodo">Anni</button><button id="bNascosti">Nascosti</button><button id="bWiki">Wiki</button></div>
 </div>
@@ -91,6 +91,7 @@ S.extra.forEach(e=>PERSONE.push(Object.assign({},e)));
 S.canc.forEach(n=>{const i=PERSONE.findIndex(p=>p.nome===n);if(i>=0)PERSONE.splice(i,1);});
 PERSONE.forEach(p=>{p.orig=p.nome;Object.assign(p,S.mod[p.nome]);});
 PERSONE.forEach(p=>{p.tags=(S.tg[p.nome]||TAGS[p.nome]||p.tags||[]).slice();});
+PERSONE.forEach(p=>{const u=INCERTE[p.orig]||[]; if(p.ni===undefined) p.ni=u.includes('n'); if(p.mi===undefined) p.mi=u.includes('m');});
 if(!S.periodi) S.periodi=PERIODI.map(([nome,a,b])=>({nome,a,b})).sort((x,y)=>x.a-y.a);
 let W,H,TOP=30,inizio=1485,ppa=1,scrollY=0,altezza=0,hit=[];
 let contemporanei=null, dal=null, al=null, linea=null, livello=0, zona='', trovato=null, perNome=null, filtroTag=[];
@@ -99,8 +100,9 @@ tema(S.tema||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))
 const chiuse=new Set();
 const x=a=>(a-inizio)*ppa;
 const fmt=a=>a<0?-a+' a.C.':String(a);
+const vita=p=>(p.ni?'circa ':'')+fmt(p.n)+'–'+(p.mi?'circa ':'')+fmt(p.m);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const inverti=(l,v)=>{const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);salva();};
+const inverti=(l,v,salvare=true)=>{const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);if(salvare)salva();};
 
 function disegna(){
   const fg=css('--fg'), mut=css('--mut'), line=css('--line'), bg=css('--bg');
@@ -139,7 +141,8 @@ function disegna(){
       const ev=S.evid.includes(p.nome)||p===trovato;
       g.font=(ev?'bold ':'')+'13px system-ui';
       const eta=linea!==null&&linea>=p.n&&linea<=p.m&&!p.att?' · '+(linea-p.n):'';
-      const testo=p.nome+eta, sx=x(p.n), w=Math.max(x(p.m)-sx,3), largo=Math.max(w,g.measureText(testo).width);
+      const ini=p.ni&&!p.att, fin=p.mi&&!p.att, h=Math.max(3*ppa,4); // date incerte: tratteggio da 3 anni prima a 3 anni dopo
+      const testo=p.nome+eta, sx=x(p.n)-(ini?h:0), w=Math.max(x(p.m)+(fin?h:0)-sx,3), largo=Math.max(w,g.measureText(testo).width);
       let r=righe.findIndex(fine=>fine+10<sx);
       if(r<0) r=righe.length;
       righe[r]=sx+largo;
@@ -149,8 +152,11 @@ function disegna(){
       g.fillStyle=ev?'#c9a84c':fg;
       g.fillText(testo,Math.max(sx,Math.min(4,sx+w-g.measureText(testo).width)),yy+14);
       g.fillStyle=ev?'#c9a84c':area.colore;
-      const barra=()=>{ if(p.att) for(let d=sx;d<sx+w;d+=10) g.fillRect(d,yy+19,6,7);
-      else { g.beginPath(); if(g.roundRect) g.roundRect(sx,yy+19,w,7,4); else g.rect(sx,yy+19,w,7); g.fill(); } };
+      const tr=(a,b)=>{ for(let d=a;d<b;d+=10) g.fillRect(d,yy+19,Math.min(6,b-d),7); };
+      const barra=()=>{ if(p.att){ tr(sx,sx+w); return; }
+        const a0=sx+(ini?2*h:0), a1=sx+w-(fin?2*h:0);
+        if(a1>a0){ g.beginPath(); if(g.roundRect) g.roundRect(a0,yy+19,a1-a0,7,4); else g.rect(a0,yy+19,a1-a0,7); g.fill(); }
+        if(ini) tr(sx,Math.min(a0,sx+w)); if(fin) tr(Math.max(a1,sx),sx+w); };
       if(dal!==null){ const b0=g.globalAlpha; g.globalAlpha=b0*.3; barra(); g.globalAlpha=b0; g.save(); g.beginPath(); g.rect(x(dal),yy,x(al)-x(dal),RIGA); g.clip(); barra(); g.restore(); } else barra();
       g.globalAlpha=1;
       hit.push({x:sx,y:yy,w:largo,h:RIGA,p,nomeArea:area.nome});
@@ -201,7 +207,7 @@ const chiudi=()=>{k.hidden=true;marca();};
 function scheda(t){
   if(t.e) return apri(`<b>${t.e[1]}</b><p>${fmt(t.e[0])} · ${CAT[t.e[3]][0]}</p>`);
   const p=t.p, opz=(campo,voci)=>voci.map(([v,n])=>`<button data-f="${campo}" data-v="${v}" class="${p[campo]==v?'on':''}">${n}</button>`).join(' ');
-  apri(`<b>${p.nome}</b><p>${p.att?'Attivo':'Vita'} ${fmt(p.n)}–${fmt(p.m)}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
+  apri(`<b>${esc(p.nome)}</b><p>${p.att?'Attivo':'Vita'} ${vita(p)}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
   <p>Importanza<br>${opz('imp',[1,2,3].map(i=>[i,LIV[i]]))}</p>
   <p>Area geografica<br>${opz('zona',ZONE)}</p>
   <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button> <button id="tag">Tag</button></p><div class="riga" style="margin-top:12px"><button id="del">Elimina</button><button id="mod">Modifica</button></div>`);
@@ -249,7 +255,7 @@ $('bPeriodo').onclick=()=>{
     $('arco').setAttribute('stroke-dasharray',`${Math.max(2,(V[att]-MIN)/(MAX-MIN)*100)} 100`);
   };
   const costruisci=()=>{
-    const a=$('area'); a.style.justifyContent='flex-start'; a.style.overflow=''; a.style.gap='8px'; a.style.paddingBottom='0';
+    const a=$('area'); a.style.justifyContent='flex-start'; a.style.overflow=''; a.style.gap='8px'; a.style.paddingBottom='0'; a.onclick=null;
     if(modo===2){ elencoPeriodi(a); return; }
     if(modo===0){
       a.innerHTML=`<div id="gran"></div><svg id="dial" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="arco" cx="100" cy="100" r="86" fill="none" stroke="#c9a84c" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 100 100)"/><circle cx="100" cy="100" r="70" fill="var(--card)" stroke="var(--line)"/><g id="tacche">${Array.from({length:36},(_,i)=>`<line x1="100" y1="42" x2="100" y2="54" transform="rotate(${i*10} 100 100)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>`).join('')}</g></svg>`;
@@ -268,10 +274,6 @@ $('bPeriodo').onclick=()=>{
       a.innerHTML='<div id="gran"></div><div id="tk"></div>';
       const mostraG=()=>{$('gran').textContent=et(V[att]);}; mostraG();
       tastierino($('tk'),()=>V[att],n=>{V[att]=n;mostraG();aggiorna();},MIN,MAX);
-
-
-
-
     }
   };
   [0,1].forEach(j=>{
@@ -344,7 +346,7 @@ function misura(){
   W=r.width;H=r.height;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);
   limita();disegna();
 }
-new ResizeObserver(()=>{ if(!W) ppa=c.clientWidth/205; misura(); }).observe(c);
+new ResizeObserver(()=>{ if(!W) ppa=Math.max(.4,c.clientWidth/205); misura(); }).observe(c);
 // ---- ricerca nome, tastierino interno, inserimento e modifica a mano ----
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const estra=p=>S.extra.some(e=>e.nome===p.nome);
@@ -359,7 +361,7 @@ qs.oninput=()=>{
   const t=norm(qs.value.trim());
   if(!t){ if(trovato){trovato=null;disegna();} chiudi(); return; }
   const r=PERSONE.filter(p=>norm(p.nome).includes(t)).slice(0,8);
-  apri(r.length?r.map((p,i)=>`<button class="cella" data-i="${i}">${esc(p.nome)} <small>${fmt(p.n)}–${fmt(p.m)}</small></button>`).join(''):'<p>Nessun nome.</p>',true,'');
+  apri(r.length?r.map((p,i)=>`<button class="cella" data-i="${i}">${esc(p.nome)} <small>${vita(p)}</small></button>`).join(''):'<p>Nessun nome.</p>',true,'');
   k.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const p=r[b.dataset.i];chiudi();qs.blur();vaiA(p);});
 };
 qs.onkeydown=e=>{ if(e.key==='Enter'){ const b=k.querySelector('button[data-i]'); if(b) b.click(); qs.blur(); } };
@@ -391,20 +393,20 @@ const rinomina=(a,b,conMod)=>{
   [S.evid,S.nascosti].forEach(l=>{const i=l.indexOf(a);if(i>=0)l[i]=b;});
   ['wd','tg'].concat(conMod?['mod']:[]).forEach(o=>{if(S[o][a]){S[o][b]=S[o][a];delete S[o][a];}});
 };
-function modulo(p,fine){
-  const s={V:[p?p.n:1500,p?p.m:1600],area:p?p.area:AREE[0].id,imp:p?p.imp:2,zona:p?p.zona:'E',att:p?!!p.att:false};
+function modulo(p,pre){
+  const base=p||pre||{}; const s={V:[base.n!=null?base.n:1500,base.m!=null?base.m:1600],area:base.area||AREE[0].id,imp:base.imp||2,zona:base.zona||'E',att:!!base.att,ni:!!base.ni,mi:!!base.mi};
   let sel=0;
   const et=v=>v<0?fmt(v):v+' d.C.';
   const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(p?p.nome:'')}" style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em"></div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gz()}<p></p><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
+  apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(base.nome||'')}" style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em">${esc(base.nota||'')}</div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gz()}<p></p><div class="riga" style="margin-bottom:8px"><button data-f="ni" data-v="1">Nascita incerta</button><button data-f="mi" data-v="1">Morte incerta</button></div><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
   const campi=[0,1].map(j=>{const f=document.createElement('div');f.className='camp';f.onclick=()=>{sel=j;agg();tk();};$('mc').append(f);return f;});
   const agg=()=>{
     campi.forEach((f,j)=>{f.innerHTML=`<small>${j?'Morte o fine':'Nascita o inizio'}</small><br><b>${et(s.V[j])}</b>`;f.classList.toggle('sel',j===sel);});
-    k.querySelectorAll('button[data-f]').forEach(b=>b.classList.toggle('on',b.dataset.f==='att'?s.att:String(s[b.dataset.f])===b.dataset.v));
+    k.querySelectorAll('button[data-f]').forEach(b=>b.classList.toggle('on',['att','ni','mi'].includes(b.dataset.f)?s[b.dataset.f]:String(s[b.dataset.f])===b.dataset.v));
   };
   const tk=()=>tastierino($('mk'),()=>s.V[sel],n=>{s.V[sel]=n;agg();},-3000,2100);
   k.querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.f==='att') s.att=!s.att; else s[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;
+    if(['att','ni','mi'].includes(b.dataset.f)) s[b.dataset.f]=!s[b.dataset.f]; else s[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;
     agg();
   });
   agg(); tk();
@@ -414,13 +416,13 @@ function modulo(p,fine){
     if(!nome) return er('Manca il nome.');
     if(n>=m) return er('La data iniziale deve precedere quella finale.');
     if(PERSONE.some(q=>q!==p&&q.nome.toLowerCase()===nome.toLowerCase())) return er('Esiste già un personaggio con questo nome.');
-    const dati={n,m,area:s.area,imp:s.imp,zona:s.zona,att:s.att};
+    const dati={n,m,area:s.area,imp:s.imp,zona:s.zona,att:s.att,ni:s.ni,mi:s.mi};
     if(p){
       if(nome!==p.nome){ const e0=S.extra.find(e=>e.nome===p.nome); rinomina(p.nome,nome,!!e0); if(e0){ e0.nome=nome; p.orig=nome; } p.nome=nome; S.tg[nome]=(p.tags||[]).slice(); }
       Object.assign(p,dati); S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},dati,{nome});
       const e1=S.extra.find(e=>e.nome===p.nome); if(e1) Object.assign(e1,dati);
     } else {
-      const q=Object.assign({nome,tags:[]},dati); S.extra.push(Object.assign({},q)); PERSONE.push(q); S.evid.push(nome); salva(); disegna(); modTag(q); return;
+      const q=Object.assign({nome,tags:[]},dati,pre&&pre.q?{q:pre.q}:{}); if(pre&&pre.wd) S.wd[nome]=pre.wd; S.extra.push(Object.assign({},q)); PERSONE.push(q); S.evid.push(nome); salva(); disegna(); modTag(q); return;
     }
     salva(); chiudi(); disegna();
   };
@@ -431,7 +433,26 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;'
 const WD='https://www.wikidata.org/w/api.php?format=json&origin=*&';
 const wd=async q=>{const r=await fetch(WD+new URLSearchParams(q));if(!r.ok)throw new Error('HTTP '+r.status);return r.json();};
 // Wikidata scrive gli anni a.C. con il segno meno (-0044 = 44 a.C.), come facciamo noi
-const dataWd=cl=>{const v=cl&&cl[0]&&cl[0].mainsnak.datavalue&&cl[0].mainsnak.datavalue.value;return v?{a:parseInt(v.time,10),pr:v.precision}:null;};
+// anno rappresentativo di una data di Wikidata: con più stime (valori diversi, "non prima/non dopo", "circa", precisione ridotta)
+// la data è incerta e l'anno è la media delle stime
+function dataWd(cl){
+  if(!cl||!cl.length) return null;
+  const val=[], bordi=[]; let inc=false, pr=11;
+  for(const s of cl){
+    if(s.rank==='deprecated') continue;
+    const v=s.mainsnak&&s.mainsnak.datavalue&&s.mainsnak.datavalue.value; if(!v) continue;
+    let a=parseInt(v.time,10);
+    if(v.precision<9){ a+=v.precision===8?5:v.precision===7?50:0; inc=true; }
+    val.push(a); pr=Math.min(pr,v.precision);
+    const q=s.qualifiers||{};
+    for(const pp of ['P1319','P1326']) for(const z of q[pp]||[]){ const w=z.datavalue&&z.datavalue.value; if(w){ bordi.push(parseInt(w.time,10)); inc=true; } }
+    if(q.P1480) inc=true;
+  }
+  if(!val.length) return null;
+  if(new Set(val).size>1) inc=true;
+  const base=bordi.length?bordi:val;
+  return {a:Math.round(base.reduce((t,n)=>t+n,0)/base.length),pr,inc};
+}
 async function entita(ids){
   if(!ids.length) return {};
   const j=await wd({action:'wbgetentities',ids:ids.join('|'),props:'labels|claims|descriptions|sitelinks',languages:'it|en',sitefilter:'itwiki|enwiki'});
@@ -486,19 +507,20 @@ function stato(r){
   if(r.err) return 'err'; if(!r.c) return 'no'; if(r.dubbio) return 'dubbio';
   const {p,c}=r; if(p.att) return 'att';
   if(!c.nasc||!c.mor) return 'incompleto';
-  return c.nasc.a===p.n&&c.mor.a===p.m?'ok':'diff';
+  if(c.nasc.a!==p.n||c.mor.a!==p.m) return 'diff';
+  return (c.nasc.inc&&!p.ni)||(c.mor.inc&&!p.mi)?'inc':'ok';
 }
-const ETI={diff:['Date diverse','#d9534f'],dubbio:['Da confermare','#c9a84c'],no:['Non trovato','#d9534f'],err:['Errore di rete','#d9534f'],incompleto:['Date incomplete su Wikidata','#c9a84c'],att:['Periodo di attività','#999'],ok:['Date corrette','#3f9d6b']};
-const ORD=['diff','dubbio','no','err','incompleto','att','ok'];
+const ETI={diff:['Date diverse','#d9534f'],dubbio:['Da confermare','#c9a84c'],no:['Non trovato','#d9534f'],err:['Errore di rete','#d9534f'],incompleto:['Date incomplete su Wikidata','#c9a84c'],att:['Periodo di attività','#999'],ok:['Date corrette','#3f9d6b'],inc:['Data incerta su Wikidata','#c9a84c']};
+const ORD=['diff','inc','dubbio','no','err','incompleto','att','ok'];
 function riga(r,i){
-  const s=stato(r), [et,col]=ETI[s], c=r.c, a=x=>x?fmt(x.a)+(x.pr<9?' circa':''):'?';
+  const s=stato(r), [et,col]=ETI[s], c=r.c, a=x=>x?fmt(x.a)+(x.inc?' circa':''):'?';
   return `<div class="rg"><b>${esc(r.p.nome)}</b> <small style="color:${col}">${et}</small><br><small>Nostro ${fmt(r.p.n)}–${fmt(r.p.m)}${c?' · Wikidata '+a(c.nasc)+'–'+a(c.mor)+'<br>'+esc(c.label)+(c.d?' — '+esc(c.d):''):''}</small>`
-    +(s==='diff'?`<br><button data-a="usa" data-i="${i}">Usa le date di Wikidata</button>`:'')
+    +((s==='diff'||s==='inc')?`<br><button data-a="usa" data-i="${i}">${s==='inc'?'Segna come incerta':'Usa le date di Wikidata'}</button>`:'')
     +(s==='dubbio'?`<br><button data-a="lui" data-i="${i}">È lui</button>`:'')+'</div>';
 }
 function usa(r){
-  const {p,c}=r; p.n=c.nasc.a; p.m=c.mor.a;
-  S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},{n:p.n,m:p.m}); S.wd[p.nome]=meta(c); salva(); disegna();
+  const {p,c}=r; p.n=c.nasc.a; p.m=c.mor.a; p.ni=!!c.nasc.inc; p.mi=!!c.mor.inc;
+  S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},{n:p.n,m:p.m,ni:p.ni,mi:p.mi}); S.wd[p.nome]=meta(c); salva(); disegna();
 }
 function mostra(R,box){
   const cont={}; R.forEach(r=>{const s=stato(r);cont[s]=(cont[s]||0)+1;});
@@ -542,20 +564,20 @@ function aggiungiUI(){
 }
 function configura(x,box){
   const avv=m=>{box.querySelectorAll('.avv').forEach(n=>n.remove());box.insertAdjacentHTML('afterbegin',`<p class="avv" style="color:#d9534f">${m}</p>`);};
-  if(!x.nasc||!x.mor) return avv('Su Wikidata mancano nascita o morte: per ora non posso aggiungerlo (l’inserimento manuale verrà dopo).');
+  if(!x.nasc||!x.mor) return modulo(null,{nome:x.label,n:x.nasc?x.nasc.a:null,m:x.mor?x.mor.a:null,ni:x.nasc&&x.nasc.inc,mi:x.mor&&x.mor.inc,q:x.q,wd:meta(x),nota:'Su Wikidata mancano nascita o morte: completa le date a mano.'});
   if(PERSONE.some(p=>(S.wd[p.nome]||{}).q===x.q||p.nome.toLowerCase()===x.label.toLowerCase())) return avv('È già presente.');
   const s={area:AREE[0].id,imp:2,zona:'E'};
+  const inc=!!(x.nasc.inc||x.mor.inc), pre=()=>({nome:x.label,n:x.nasc.a,m:x.mor.a,ni:x.nasc.inc,mi:x.mor.inc,area:s.area,imp:s.imp,zona:s.zona,q:x.q,wd:meta(x),nota:'Data incerta su Wikidata: controlla la media proposta.'});
   const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  box.innerHTML=`<p><b>${esc(x.label)}</b> ${fmt(x.nasc.a)}–${fmt(x.mor.a)}<br><small>${esc(x.d)}</small></p><p>Area</p>${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p>Importanza</p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p>Zona</p>${gz()}<p></p><div class="riga"><button id="wi">Indietro</button><button id="wk">Aggiungi</button></div>`;
+  box.innerHTML=`<p><b>${esc(x.label)}</b> ${vita({n:x.nasc.a,m:x.mor.a,ni:x.nasc.inc,mi:x.mor.inc})}<br><small>${esc(x.d)}</small></p>${inc?'<p style="color:#c9a84c">Data incerta su Wikidata: nella timeline sarà tratteggiata (±3 anni attorno alla media delle stime). Puoi correggerla a mano.</p>':''}<p>Area</p>${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p>Importanza</p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p>Zona</p>${gz()}<p></p><div class="riga"><button id="wi">Indietro</button>${inc?'<button id="wh">Correggi a mano</button>':''}<button id="wk">Aggiungi</button></div>`;
   const agg=()=>box.querySelectorAll('button[data-f]').forEach(b=>b.classList.toggle('on',String(s[b.dataset.f])===b.dataset.v));
   box.querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{s[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;agg();});
-  agg(); $('wi').onclick=aggiungiUI;
+  agg(); $('wi').onclick=aggiungiUI; if($('wh')) $('wh').onclick=()=>modulo(null,pre());
   $('wk').onclick=()=>{
-    const p={nome:x.label,n:x.nasc.a,m:x.mor.a,area:s.area,imp:s.imp,zona:s.zona,q:x.q,tags:[]};
+    const p={nome:x.label,n:x.nasc.a,m:x.mor.a,area:s.area,imp:s.imp,zona:s.zona,q:x.q,tags:[],ni:!!x.nasc.inc,mi:!!x.mor.inc};
     S.extra.push(Object.assign({},p)); PERSONE.push(p); S.wd[p.nome]=meta(x);
     if(!S.evid.includes(p.nome)) S.evid.push(p.nome);
     salva(); disegna(); modTag(p);
-
   };
 }
 
@@ -571,7 +593,8 @@ function infoExtra(p){
     const ov=Math.max(0,Math.min(p.m,al)-Math.max(p.n,dal)), tot=p.m-p.n;
     per=`<p>Dentro ${perNome?'«'+esc(perNome)+'»':'l’intervallo scelto'}: ${ov} anni su ${tot}${tot>0?' ('+Math.round(ov/tot*100)+'%)':''}</p>`;
   }
-  return tg+per;
+  const inc=(p.ni||p.mi)&&!p.att?'<p><small>Tratteggio: data incerta, ±3 anni attorno alla media delle stime.</small></p>':'';
+  return tg+per+inc;
 }
 async function entitaPer(ids){
   if(!ids.length) return {};
@@ -656,7 +679,7 @@ function modTag(p){
     const sg=sugg.filter(t=>!tag.includes(t));
     $('ts').innerHTML=carica?'<small>Cerco…</small>':sg.length?sg.map(t=>`<button data-s="${esc(t)}">+ ${esc(t)}</button>`).join(' '):'<small>'+(q?'Nessun suggerimento.':'Disponibili per i personaggi verificati con Wikidata.')+'</small>';
   };
-  $('tv').onclick=e=>{const b=e.target.closest('button[data-t]'); if(b){ inverti2(tag,b.dataset.t); mostra(); }};
+  $('tv').onclick=e=>{const b=e.target.closest('button[data-t]'); if(b){ inverti(tag,b.dataset.t,false); mostra(); }};
   $('ts').onclick=e=>{const b=e.target.closest('button[data-s]'); if(b){ tag.push(b.dataset.s); mostra(); }};
   const nuovo=()=>{const t=$('tn').value.trim().toLowerCase(); if(t&&!tag.includes(t)) tag.push(t); $('tn').value=''; mostra();};
   $('ta').onclick=nuovo; $('tn').onkeydown=e=>{if(e.key==='Enter')nuovo();};
@@ -665,14 +688,13 @@ function modTag(p){
   mostra();
   if(q) occupazioni(q).then(l=>{sugg=l;carica=false;mostra();}).catch(()=>{carica=false;mostra();});
 }
-const inverti2=(l,v)=>{const i=l.indexOf(v); i<0?l.push(v):l.splice(i,1);};
 
 function filtri(){
   const voc=[...new Set(PERSONE.flatMap(p=>p.tags||[]))].sort();
   const n=t=>PERSONE.filter(p=>(p.tags||[]).includes(t)).length;
   apri(`<b>Area geografica</b><p>${[['','Tutto il mondo'],...ZONE].map(([v,t])=>`<button data-z="${v}" class="${zona===v?'on':''}">${t}</button>`).join(' ')}</p><b>Tag</b><p>${voc.map(t=>`<button data-g="${esc(t)}" class="${filtroTag.includes(t)?'on':''}">${esc(t)} <small>${n(t)}</small></button>`).join(' ')||'Nessun tag.'}</p>${filtroTag.length?'<p><button id="fz">Togli i tag</button></p>':''}`,true,'bZona');
   k.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zona=b.dataset.z;scrollY=0;disegna();filtri();});
-  k.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{inverti2(filtroTag,b.dataset.g);scrollY=0;disegna();filtri();});
+  k.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{inverti(filtroTag,b.dataset.g,false);scrollY=0;disegna();filtri();});
   if($('fz')) $('fz').onclick=()=>{filtroTag=[];disegna();filtri();};
 }
 $('bZona').onclick=filtri;

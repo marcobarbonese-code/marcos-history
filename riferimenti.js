@@ -1,6 +1,14 @@
 // Zone geografico-culturali: [codice, nome]
 const ZONE = [['E','Europa'],['M','Medio Oriente'],['S','Asia meridionale'],['O','Asia orientale'],['F','Africa'],['N','Americhe'],['P','Oceania']];
 
+// Date incerte (n = nascita, m = morte): nella timeline il tratto va da 3 anni prima a 3 anni dopo l'anno indicato.
+// L'anno nei dati è già la media delle stime. In app si cambia con Modifica; la verifica Wikidata segnala le incertezze.
+const INCERTE = {
+  'Mimar Sinan':['n'],'Tulsidas':['n'],'Izumo no Okuni':['n','m'],'Vincenzo Galilei':['n'],
+  'Reza Abbasi':['n'],'Mulla Sadra':['n'],'Palestrina':['n'],'Tintoretto':['n'],
+  'Federico Barocci':['n'],'El Greco':['n'],'Artemisia Gentileschi':['m']
+};
+
 // Periodi di riferimento (anni approssimativi: in app si modificano o si recuperano da Wikidata)
 // [nome, inizio, fine]
 const PERIODI = [
