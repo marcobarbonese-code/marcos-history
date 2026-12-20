@@ -40,6 +40,7 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 #bar{display:flex;flex-direction:column;gap:6px;padding:8px 8px 0;flex:none}
 button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px 11px;white-space:nowrap}
 button.on{border-color:#c9a84c;color:#c9a84c}
+#bVia:disabled{color:var(--mut)}
 input{width:90px}
 input:not([type=checkbox]):focus{outline:none;border-color:#c9a84c}
 input[type=checkbox]{accent-color:#c9a84c}
@@ -70,7 +71,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 </head>
 <body>
 <div id="bar">
-  <div class="riga"><button id="meno" aria-label="Riduci">−</button><button id="piu" aria-label="Ingrandisci">+</button><button id="bAnno" aria-label="Linea dell’anno">│</button><button id="bVia" aria-label="Togli le evidenze">★ ✕</button><button id="reset" aria-label="Ripristina tutto">↺</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button></div>
+  <div class="riga"><button id="meno" aria-label="Riduci">−</button><button id="piu" aria-label="Ingrandisci">+</button><button id="bAnno" aria-label="Linea dell’anno">│</button><button id="bVia" aria-label="Togli le evidenze" disabled>★</button><button id="reset" aria-label="Ripristina tutto">↺</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button></div>
   <input id="cerca" type="search" placeholder="Cerca un nome…" autocomplete="off">
   <div class="riga tabs"><button id="bLiv">Livello</button><button id="bZona">Filtri</button><button id="bEventi">Eventi</button><button id="bPeriodo">Anni</button><button id="bNascosti">Nascosti</button><button id="bWiki">Wiki</button></div>
 </div>
@@ -91,7 +92,7 @@ addEventListener('error',e=>{
 const $=id=>document.getElementById(id), c=$('c'), g=c.getContext('2d'), k=$('card');
 const CAT={p:['Storici e politici','#d9534f'],s:['Sociali e religiosi','#a45ec4'],c:['Culturali','#3f9d6b'],i:['Invenzioni e scoperte','#3d9bd0']};
 const ASSE=28, RIGA=32, TESTA=26, LIV=['','Fondamentale','Rilevante','Contorno'];
-let S={mod:{},nascosti:[],evid:[],noCat:[],wd:{},extra:[],canc:[],tg:{}};
+let S={mod:{},nascosti:[],evid:[],noCat:[],wd:{},extra:[],canc:[],tg:{},ver:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mh')))}catch(e){}
 const salva=()=>{try{localStorage.setItem('mh',JSON.stringify(S))}catch(e){}};
 S.extra.forEach(e=>{if(e.zona==='A')e.zona='O';});
@@ -115,6 +116,7 @@ const inverti=(l,v,salvare=true)=>{const i=l.indexOf(v);i<0?l.push(v):l.splice(i
 
 function disegna(){
   const fg=css('--fg'), mut=css('--mut'), line=css('--line'), bg=css('--bg');
+  const evid=S.evid.length>0; $('bVia').disabled=!evid; $('bVia').classList.toggle('on',evid); // stella grigia finché non c'è nulla da togliere
   g.setTransform(dpr,0,0,dpr,0,0); g.textAlign='left'; g.clearRect(0,0,W,H); hit=[];
   const passo=[1,5,10,25,50,100,250,500].find(p=>p*ppa>=55)||1000;
 
@@ -400,7 +402,7 @@ function conferma(testo,etichetta,fai){
 }
 const rinomina=(a,b,conMod)=>{
   [S.evid,S.nascosti].forEach(l=>{const i=l.indexOf(a);if(i>=0)l[i]=b;});
-  ['wd','tg'].concat(conMod?['mod']:[]).forEach(o=>{if(S[o][a]){S[o][b]=S[o][a];delete S[o][a];}});
+  ['wd','tg','ver'].concat(conMod?['mod']:[]).forEach(o=>{if(S[o][a]){S[o][b]=S[o][a];delete S[o][a];}});
 };
 function modulo(p,pre){
   const base=p||pre||{}; const s={V:[base.n!=null?base.n:1500,base.m!=null?base.m:1600],area:base.area||AREE[0].id,imp:base.imp||2,zona:base.zona||'E',att:!!base.att,ni:!!base.ni,mi:!!base.mi};
@@ -493,7 +495,7 @@ function infoWiki(p){
 }
 
 function wiki(){
-  apri(`<div class="pag"><div class="riga"><button id="wm">A mano</button><button id="wv">Verifica</button><button id="wa">Da Wikidata</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>A mano</b> inserisce un personaggio da zero.<br><b>Verifica</b> confronta i personaggi attuali con Wikidata e ti lascia scegliere cosa correggere.<br><b>Da Wikidata</b> cerca un nome e lo importa.</p></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
+  apri(`<div class="pag"><div class="riga"><button id="wm">A mano</button><button id="wv">Verifica${nPend()?' ('+nPend()+')':''}</button><button id="wa">Da Wikidata</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>A mano</b> inserisce un personaggio da zero.<br><b>Verifica</b> controlla i personaggi non ancora verificati e tiene in lista quelli da decidere.<br><b>Da Wikidata</b> cerca un nome e lo importa.</p></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
   $('wx').onclick=chiudi; $('wv').onclick=verificaUI; $('wa').onclick=aggiungiUI; $('wm').onclick=()=>modulo(null);
 }
 $('bWiki').onclick=wiki;
@@ -523,36 +525,58 @@ const ETI={diff:['Date diverse','#d9534f'],dubbio:['Da confermare','#c9a84c'],no
 const ORD=['diff','inc','dubbio','no','err','incompleto','att','ok'];
 function riga(r,i){
   const s=stato(r), [et,col]=ETI[s], c=r.c, a=x=>x?fmt(x.a)+(x.inc?' circa':''):'?';
+  const prim={diff:'Usa le date di Wikidata',inc:'Segna come incerta',dubbio:'È lui'}[s]||'', sec={diff:'Tieni le mie',inc:'Lascia così',dubbio:'Non è lui',no:'Ignora',incompleto:'Ignora'}[s]||'';
   return `<div class="rg"><b>${esc(r.p.nome)}</b> <small style="color:${col}">${et}</small><br><small>Nostro ${fmt(r.p.n)}–${fmt(r.p.m)}${c?' · Wikidata '+a(c.nasc)+'–'+a(c.mor)+'<br>'+esc(c.label)+(c.d?' — '+esc(c.d):''):''}</small>`
-    +((s==='diff'||s==='inc')?`<br><button data-a="usa" data-i="${i}">${s==='inc'?'Segna come incerta':'Usa le date di Wikidata'}</button>`:'')
-    +(s==='dubbio'?`<br><button data-a="lui" data-i="${i}">È lui</button>`:'')+'</div>';
+    +(prim||sec?`<br>${prim?`<button data-a="${s==='dubbio'?'lui':'usa'}" data-i="${i}">${prim}</button> `:''}${sec?`<button data-a="no" data-i="${i}">${sec}</button>`:''}`:'')+'</div>';
 }
 function usa(r){
   const {p,c}=r; p.n=c.nasc.a; p.m=c.mor.a; p.ni=!!c.nasc.inc; p.mi=!!c.mor.inc;
   S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},{n:p.n,m:p.m,ni:p.ni,mi:p.mi}); S.wd[p.nome]=meta(c); salva(); disegna();
 }
-function mostra(R,box){
-  const cont={}; R.forEach(r=>{const s=stato(r);cont[s]=(cont[s]||0)+1;});
-  const diff=R.filter(r=>stato(r)==='diff');
-  box.innerHTML=`<p>${ORD.filter(s=>cont[s]).map(s=>cont[s]+' · '+ETI[s][0].toLowerCase()).join('<br>')}</p>`
+// Verifica con memoria: i risultati incerti o diversi restano in lista finché non scegli;
+// i controlli successivi riguardano solo i personaggi mai controllati.
+const nPend=()=>PERSONE.filter(p=>(S.ver[p.nome]||{}).s==='pend').length;
+const daControllare=()=>PERSONE.filter(p=>!S.ver[p.nome]);
+function mostraVer(box,errori){
+  box.onclick=null;
+  const P=PERSONE.filter(p=>(S.ver[p.nome]||{}).s==='pend').map(p=>({p,c:S.ver[p.nome].c,dubbio:S.ver[p.nome].dubbio}))
+    .filter(r=>{ const s=stato(r); if(s==='ok'||s==='att'){ S.ver[r.p.nome]={s:'ok'}; return false; } return true; });
+  salva();
+  const nuovi=daControllare().length, diff=P.filter(r=>stato(r)==='diff'), cont={};
+  P.forEach(r=>{const s=stato(r);cont[s]=(cont[s]||0)+1;});
+  box.innerHTML=`<p>${P.length?P.length+' da decidere: '+ORD.filter(s=>cont[s]).map(s=>cont[s]+' '+ETI[s][0].toLowerCase()).join(', '):'Nessuna scelta in sospeso.'}</p>`
+    +(errori?`<p style="color:#d9534f">${errori} non controllati per un errore di rete: riprova.</p>`:'')
+    +`<div class="riga" style="margin-bottom:8px">${nuovi?`<button id="vn">Controlla i nuovi (${nuovi})</button>`:''}<button id="vt">Ricontrolla tutto</button></div>`
     +(diff.length?`<button id="tutte">Applica tutte le differenze (${diff.length})</button>`:'')
-    +R.map((r,i)=>[stato(r),i]).sort((a,b)=>ORD.indexOf(a[0])-ORD.indexOf(b[0])).map(([s,i])=>riga(R[i],i)).join('');
-  if($('tutte')) $('tutte').onclick=()=>{diff.forEach(usa);mostra(R,box);};
+    +P.map((r,i)=>[stato(r),i]).sort((a,b)=>ORD.indexOf(a[0])-ORD.indexOf(b[0])).map(([s,i])=>riga(P[i],i)).join('');
+  if($('vn')) $('vn').onclick=()=>verificaNuovi(box);
+  $('vt').onclick=()=>conferma('Ricontrollare tutti i personaggi? Le scelte in sospeso vengono azzerate.','Ricontrolla',()=>{S.ver={};salva();verificaNuovi(box);});
+  if($('tutte')) $('tutte').onclick=()=>{diff.forEach(usa);mostraVer(box);};
   box.onclick=e=>{
     const b=e.target.closest('button[data-a]'); if(!b) return;
-    const r=R[b.dataset.i];
-    if(b.dataset.a==='usa') usa(r); else { r.dubbio=false; S.wd[r.p.nome]=meta(r.c); salva(); }
-    mostra(R,box);
+    const r=P[b.dataset.i];
+    if(b.dataset.a==='usa') usa(r);
+    else if(b.dataset.a==='lui'){ S.ver[r.p.nome].dubbio=false; S.wd[r.p.nome]=meta(r.c); }
+    else S.ver[r.p.nome]={s:'fatto'};
+    salva(); mostraVer(box);
   };
 }
-async function verificaUI(){
-  const box=$('wb'); box.onclick=null;
+function verificaUI(){ mostraVer($('wb')); }
+async function verificaNuovi(box){
+  box.onclick=null;
+  const coda=daControllare(), tot=coda.length, R=[];
   box.innerHTML='<p id="prog">Controllo…</p>';
-  const prog=$('prog'), R=[], coda=PERSONE.filter(p=>!p.q), tot=coda.length;
+  const prog=$('prog');
   const lavora=async()=>{ while(coda.length){ R.push(await controlla(coda.shift())); prog.textContent='Controllo '+R.length+'/'+tot+'…'; } };
   await Promise.all([lavora(),lavora(),lavora(),lavora()]);
-  R.forEach(r=>{ if(r.c&&!r.dubbio) S.wd[r.p.nome]=meta(r.c); }); salva();
-  mostra(R,box);
+  let errori=0;
+  for(const r of R){
+    const s=stato(r);
+    if(s==='err'){ errori++; continue; } // errore di rete: resta da controllare
+    if(r.c&&!r.dubbio) S.wd[r.p.nome]=meta(r.c);
+    S.ver[r.p.nome]=(s==='ok'||s==='att')?{s:'ok'}:{s:'pend',c:r.c||null,dubbio:!!r.dubbio};
+  }
+  salva(); mostraVer(box,errori);
 }
 
 function aggiungiUI(){
@@ -584,7 +608,7 @@ function configura(x,box){
   agg(); $('wi').onclick=aggiungiUI; if($('wh')) $('wh').onclick=()=>modulo(null,pre());
   $('wk').onclick=()=>{
     const p={nome:x.label,n:x.nasc.a,m:x.mor.a,area:s.area,imp:s.imp,zona:s.zona,q:x.q,tags:[],ni:!!x.nasc.inc,mi:!!x.mor.inc};
-    S.extra.push(Object.assign({},p)); PERSONE.push(p); S.wd[p.nome]=meta(x);
+    S.extra.push(Object.assign({},p)); PERSONE.push(p); S.wd[p.nome]=meta(x); S.ver[p.nome]={s:'ok'};
     if(!S.evid.includes(p.nome)) S.evid.push(p.nome);
     salva(); disegna(); modTag(p);
   };
