@@ -76,6 +76,15 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 </div>
 <canvas id="c"></canvas>
 <div id="card" hidden></div>
+<script>
+// se qualcosa non parte (errore nel codice o file mancante) lo scrive in alto invece di lasciare la pagina vuota
+addEventListener('error',e=>{
+  const t=e.target, m=t&&t.src?'file non caricato: '+t.src.split('/').pop():'errore: '+e.message+' ('+String(e.filename||'').split('/').pop()+':'+e.lineno+')';
+  const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:99;background:#fff;color:#b00;border:1px solid #b00;border-radius:8px;padding:8px;font:13px system-ui';
+  d.textContent=m; (document.body||document.documentElement).append(d);
+},true);
+</script>
 <script src="data.js"></script>
 <script src="riferimenti.js"></script>
 <script>
@@ -91,7 +100,7 @@ S.extra.forEach(e=>PERSONE.push(Object.assign({},e)));
 S.canc.forEach(n=>{const i=PERSONE.findIndex(p=>p.nome===n);if(i>=0)PERSONE.splice(i,1);});
 PERSONE.forEach(p=>{p.orig=p.nome;Object.assign(p,S.mod[p.nome]);});
 PERSONE.forEach(p=>{p.tags=(S.tg[p.nome]||TAGS[p.nome]||p.tags||[]).slice();});
-PERSONE.forEach(p=>{const u=INCERTE[p.orig]||[]; if(p.ni===undefined) p.ni=u.includes('n'); if(p.mi===undefined) p.mi=u.includes('m');});
+PERSONE.forEach(p=>{const u=(typeof INCERTE!=='undefined'?INCERTE:{})[p.orig]||[]; if(p.ni===undefined) p.ni=u.includes('n'); if(p.mi===undefined) p.mi=u.includes('m');});
 if(!S.periodi) S.periodi=PERIODI.map(([nome,a,b])=>({nome,a,b})).sort((x,y)=>x.a-y.a);
 let W,H,TOP=30,inizio=1485,ppa=1,scrollY=0,altezza=0,hit=[];
 let contemporanei=null, dal=null, al=null, linea=null, livello=0, zona='', trovato=null, perNome=null, filtroTag=[];
