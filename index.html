@@ -44,6 +44,10 @@ input{width:90px}
 input:not([type=checkbox]):focus{outline:none;border-color:#c9a84c}
 input[type=checkbox]{accent-color:#c9a84c}
 #card a{color:#c9a84c}
+#dlg{position:fixed;inset:0;z-index:20;background:#0008;display:flex;align-items:center;justify-content:center;padding:20px}
+#dlg>div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:360px;box-shadow:0 6px 24px #0004}
+#dlg p{margin:0 0 16px;font-size:16px}
+.pericolo{border-color:#d9534f;color:#d9534f}
 canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 #card{position:fixed;left:8px;right:8px;bottom:40px;max-width:420px;max-height:65%;overflow:auto;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 6px 24px #0004}
 #card[hidden]{display:none}
@@ -85,7 +89,7 @@ S.extra.forEach(e=>{if(e.zona==='A')e.zona='O';});
 Object.values(S.mod).forEach(m=>{if(m.zona==='A')delete m.zona;});
 S.extra.forEach(e=>PERSONE.push(Object.assign({},e)));
 S.canc.forEach(n=>{const i=PERSONE.findIndex(p=>p.nome===n);if(i>=0)PERSONE.splice(i,1);});
-PERSONE.forEach(p=>Object.assign(p,S.mod[p.nome]));
+PERSONE.forEach(p=>{p.orig=p.nome;Object.assign(p,S.mod[p.nome]);});
 PERSONE.forEach(p=>{p.tags=(S.tg[p.nome]||TAGS[p.nome]||p.tags||[]).slice();});
 if(!S.periodi) S.periodi=PERIODI.map(([nome,a,b])=>({nome,a,b})).sort((x,y)=>x.a-y.a);
 let W,H,TOP=30,inizio=1485,ppa=1,scrollY=0,altezza=0,hit=[];
@@ -200,17 +204,18 @@ function scheda(t){
   apri(`<b>${p.nome}</b><p>${p.att?'Attivo':'Vita'} ${fmt(p.n)}–${fmt(p.m)}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
   <p>Importanza<br>${opz('imp',[1,2,3].map(i=>[i,LIV[i]]))}</p>
   <p>Area geografica<br>${opz('zona',ZONE)}</p>
-  <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button> <button id="mod">Modifica</button> <button id="tag">Tag</button> <button id="del">Elimina</button></p>`);
-  k.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{p[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;S.mod[p.nome]=Object.assign(S.mod[p.nome]||{},{imp:p.imp,zona:p.zona});salva();disegna();scheda(t);});
+  <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button> <button id="tag">Tag</button></p><div class="riga" style="margin-top:12px"><button id="del">Elimina</button><button id="mod">Modifica</button></div>`);
+  k.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{p[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},{imp:p.imp,zona:p.zona});salva();disegna();scheda(t);});
   $('evi').onclick=()=>{inverti(S.evid,p.nome);chiudi();disegna();};
   $('cont').onclick=()=>{contemporanei=p;scrollY=0;chiudi();disegna();};
   $('via').onclick=()=>{inverti(S.nascosti,p.nome);chiudi();disegna();};
   $('mod').onclick=()=>modulo(p);
   $('tag').onclick=()=>modTag(p);
   $('del').onclick=()=>{
-    if(!confirm('Eliminare '+p.nome+'?')) return;
-    if(estra(p)) S.extra=S.extra.filter(e=>e.nome!==p.nome); else S.canc.push(p.nome);
-    delete S.wd[p.nome]; PERSONE.splice(PERSONE.indexOf(p),1); salva(); chiudi(); disegna();
+    conferma(`Eliminare «${esc(p.nome)}»?`,'Elimina',()=>{
+      if(estra(p)) S.extra=S.extra.filter(e=>e.nome!==p.nome); else S.canc.push(chiave(p));
+      delete S.wd[p.nome]; PERSONE.splice(PERSONE.indexOf(p),1); salva(); chiudi(); disegna();
+    });
   };
 }
 
@@ -373,16 +378,25 @@ function tastierino(box,leggi,scrivi,MIN,MAX){
   };
   era();
 }
-const rinomina=(a,b)=>{
+const chiave=p=>p.orig||p.nome;
+function conferma(testo,etichetta,fai){
+  const d=document.createElement('div'); d.id='dlg';
+  d.innerHTML=`<div><p>${testo}</p><div class="riga"><button id="dn">Annulla</button><button id="ds" class="pericolo">${etichetta}</button></div></div>`;
+  document.body.append(d);
+  d.onclick=e=>{ if(e.target===d) d.remove(); };
+  $('dn').onclick=()=>d.remove();
+  $('ds').onclick=()=>{ d.remove(); fai(); };
+}
+const rinomina=(a,b,conMod)=>{
   [S.evid,S.nascosti].forEach(l=>{const i=l.indexOf(a);if(i>=0)l[i]=b;});
-  ['wd','mod','tg'].forEach(o=>{if(S[o][a]){S[o][b]=S[o][a];delete S[o][a];}});
+  ['wd','tg'].concat(conMod?['mod']:[]).forEach(o=>{if(S[o][a]){S[o][b]=S[o][a];delete S[o][a];}});
 };
 function modulo(p,fine){
   const s={V:[p?p.n:1500,p?p.m:1600],area:p?p.area:AREE[0].id,imp:p?p.imp:2,zona:p?p.zona:'E',att:p?!!p.att:false};
   let sel=0;
   const et=v=>v<0?fmt(v):v+' d.C.';
   const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(p?p.nome:'')}" ${p&&!estra(p)?'readonly':''} style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em"></div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gz()}<p></p><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
+  apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(p?p.nome:'')}" style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em"></div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gz()}<p></p><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
   const campi=[0,1].map(j=>{const f=document.createElement('div');f.className='camp';f.onclick=()=>{sel=j;agg();tk();};$('mc').append(f);return f;});
   const agg=()=>{
     campi.forEach((f,j)=>{f.innerHTML=`<small>${j?'Morte o fine':'Nascita o inizio'}</small><br><b>${et(s.V[j])}</b>`;f.classList.toggle('sel',j===sel);});
@@ -402,8 +416,8 @@ function modulo(p,fine){
     if(PERSONE.some(q=>q!==p&&q.nome.toLowerCase()===nome.toLowerCase())) return er('Esiste già un personaggio con questo nome.');
     const dati={n,m,area:s.area,imp:s.imp,zona:s.zona,att:s.att};
     if(p){
-      if(nome!==p.nome){ const e0=S.extra.find(e=>e.nome===p.nome); rinomina(p.nome,nome); if(e0) e0.nome=nome; p.nome=nome; }
-      Object.assign(p,dati); S.mod[p.nome]=Object.assign(S.mod[p.nome]||{},dati);
+      if(nome!==p.nome){ const e0=S.extra.find(e=>e.nome===p.nome); rinomina(p.nome,nome,!!e0); if(e0){ e0.nome=nome; p.orig=nome; } p.nome=nome; S.tg[nome]=(p.tags||[]).slice(); }
+      Object.assign(p,dati); S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},dati,{nome});
       const e1=S.extra.find(e=>e.nome===p.nome); if(e1) Object.assign(e1,dati);
     } else {
       const q=Object.assign({nome,tags:[]},dati); S.extra.push(Object.assign({},q)); PERSONE.push(q); S.evid.push(nome); salva(); disegna(); modTag(q); return;
@@ -484,7 +498,7 @@ function riga(r,i){
 }
 function usa(r){
   const {p,c}=r; p.n=c.nasc.a; p.m=c.mor.a;
-  S.mod[p.nome]=Object.assign(S.mod[p.nome]||{},{n:p.n,m:p.m}); S.wd[p.nome]=meta(c); salva(); disegna();
+  S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},{n:p.n,m:p.m}); S.wd[p.nome]=meta(c); salva(); disegna();
 }
 function mostra(R,box){
   const cont={}; R.forEach(r=>{const s=stato(r);cont[s]=(cont[s]||0)+1;});
@@ -621,7 +635,7 @@ function moduloPeriodo(q,pre){
   agg(); tk();
   const torna=()=>{chiudi();periodiAperti=true;$('bPeriodo').click();};
   $('ma').onclick=torna;
-  if($('pe')) $('pe').onclick=()=>{ if(!confirm('Eliminare '+q.nome+'?')) return; S.periodi.splice(S.periodi.indexOf(q),1); salva(); torna(); };
+  if($('pe')) $('pe').onclick=()=>conferma(`Eliminare «${esc(q.nome)}»?`,'Elimina',()=>{ S.periodi.splice(S.periodi.indexOf(q),1); salva(); torna(); });
   $('ms').onclick=()=>{
     const nome=$('pnome').value.trim(), er=t=>{$('mav').textContent=t;};
     if(!nome) return er('Manca il nome.');
