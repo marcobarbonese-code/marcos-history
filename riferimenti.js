@@ -1,3 +1,6 @@
+// Zone geografico-culturali: [codice, nome]
+const ZONE = [['E','Europa'],['M','Medio Oriente'],['S','Asia meridionale'],['O','Asia orientale'],['F','Africa'],['N','Americhe'],['P','Oceania']];
+
 // Periodi di riferimento (anni approssimativi: in app si modificano o si recuperano da Wikidata)
 // [nome, inizio, fine]
 const PERIODI = [

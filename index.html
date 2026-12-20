@@ -15,7 +15,7 @@
 .riga{display:flex;gap:6px}
 .riga button{flex:1 1 0;min-width:0;padding:9px 2px;touch-action:manipulation}
 #card.pieno{top:0;left:0;right:0;bottom:0;max-width:none;max-height:none;border-radius:0;margin:0;border:0;display:flex;flex-direction:column}
-.pag{display:flex;flex-direction:column;gap:10px;flex:1;min-height:0}
+.pag{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
 #gran{font-size:44px;text-align:center;line-height:1.1}
 #dial{touch-action:none;display:block;margin:0 auto;width:min(72vw,30vh);height:auto}
 #bTema{font-size:18px}.camp{cursor:pointer}
@@ -27,7 +27,7 @@
 .lista{overflow:auto;flex:1;min-height:0}
 .rg{border-bottom:1px solid var(--line);padding:8px 0}
 .rg small{color:var(--mut)}
-.rg button{margin-top:6px}
+.rg button{margin-top:8px}
 #bar>.riga:first-child button{padding:3px 2px}
 #cerca{width:100%;border-radius:16px}
 .tasti{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -43,7 +43,21 @@ input{width:90px}
 canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 #card{position:fixed;left:8px;right:8px;bottom:40px;max-width:420px;max-height:65%;overflow:auto;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 6px 24px #0004}
 #card[hidden]{display:none}
-#card p,#card label{display:block;margin:6px 0;color:var(--mut)}
+#card p,#card label{display:block;margin:8px 0;color:var(--mut)}
+#card p>button{margin:3px 4px 3px 0}
+#card.pieno{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#card .riga,#card .col,#card .griglia{gap:8px}
+#card .lista>.riga{margin-bottom:8px}
+#tutte{display:block;width:100%;margin:0 0 8px}
+.griglia{display:flex;flex-wrap:wrap}
+.griglia button{flex:1 1 auto;padding:9px 10px;touch-action:manipulation}
+.cella{display:block;width:100%;text-align:left;white-space:normal;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 8px;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.cella.on{background:#c9a84c22}
+.cella small{color:var(--mut)}
+#card label.cella{margin:0;color:var(--fg)}
+.voce{display:flex;align-items:stretch}
+.voce .cella{flex:1;min-width:0}
+.voce>button:not(.cella){flex:none;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;color:var(--mut);padding:0 12px;margin:0}
 </style>
 </head>
 <body>
@@ -63,6 +77,8 @@ const ASSE=28, RIGA=32, TESTA=26, LIV=['','Fondamentale','Rilevante','Contorno']
 let S={mod:{},nascosti:[],evid:[],noCat:[],wd:{},extra:[],canc:[],tg:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem('mh')))}catch(e){}
 const salva=()=>{try{localStorage.setItem('mh',JSON.stringify(S))}catch(e){}};
+S.extra.forEach(e=>{if(e.zona==='A')e.zona='O';});
+Object.values(S.mod).forEach(m=>{if(m.zona==='A')delete m.zona;});
 S.extra.forEach(e=>PERSONE.push(Object.assign({},e)));
 S.canc.forEach(n=>{const i=PERSONE.findIndex(p=>p.nome===n);if(i>=0)PERSONE.splice(i,1);});
 PERSONE.forEach(p=>Object.assign(p,S.mod[p.nome]));
@@ -165,11 +181,11 @@ function sposta(dx,dy){ inizio-=dx/ppa; scrollY-=dy; limita(); disegna(); }
 function apri(html,alto,tab,pieno){ k.innerHTML=html; k.hidden=false; k.className=alto?'alto'+(pieno?' pieno':''):''; k.style.top=alto?c.offsetTop+(pieno?0:6)+'px':''; k.dataset.tab=tab||''; marca(); }
 function marca(){ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',!k.hidden&&b.id===k.dataset.tab)); }
 function scelta(titolo,voci,attuale,fai,tab){
-  apri(`<b>${titolo}</b><p>${voci.map(([v,n],i)=>`<button data-i="${i}" class="${v===attuale?'on':''}">${n}</button>`).join(' ')}</p>`,true,tab);
+  apri(`<b>${titolo}</b><div style="margin-top:8px">${voci.map(([v,n],i)=>`<button class="cella ${v===attuale?'on':''}" data-i="${i}">${n}</button>`).join('')}</div>`,true,tab);
   k.querySelectorAll('button').forEach(b=>b.onclick=()=>{fai(voci[b.dataset.i][0]);scrollY=0;chiudi();disegna();});
 }
 $('bLiv').onclick=()=>scelta('Livello di dettaglio',[[0,'Automatico'],[1,'Fondamentali'],[2,'+ Rilevanti'],[3,'Tutti']],livello,v=>livello=v,'bLiv');
-$('bZona').onclick=()=>scelta('Area geografica',[['','Tutto il mondo'],['E','Europa'],['A','Asia e M. Oriente']],zona,v=>zona=v,'bZona');
+
 $('bVia').onclick=()=>{S.evid=[];trovato=null;qs.value='';salva();chiudi();disegna();};
 $('bTema').onclick=()=>{S.tema=document.documentElement.dataset.theme==='dark'?'light':'dark';salva();tema(S.tema);disegna();};
 const chiudi=()=>{k.hidden=true;marca();};
@@ -179,7 +195,7 @@ function scheda(t){
   const p=t.p, opz=(campo,voci)=>voci.map(([v,n])=>`<button data-f="${campo}" data-v="${v}" class="${p[campo]==v?'on':''}">${n}</button>`).join(' ');
   apri(`<b>${p.nome}</b><p>${p.att?'Attivo':'Vita'} ${fmt(p.n)}–${fmt(p.m)}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
   <p>Importanza<br>${opz('imp',[1,2,3].map(i=>[i,LIV[i]]))}</p>
-  <p>Area geografica<br>${opz('zona',[['E','Europa'],['A','Asia e M. Oriente']])}</p>
+  <p>Area geografica<br>${opz('zona',ZONE)}</p>
   <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button> <button id="mod">Modifica</button> <button id="tag">Tag</button> <button id="del">Elimina</button></p>`);
   k.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{p[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;S.mod[p.nome]=Object.assign(S.mod[p.nome]||{},{imp:p.imp,zona:p.zona});salva();disegna();scheda(t);});
   $('evi').onclick=()=>{inverti(S.evid,p.nome);chiudi();disegna();};
@@ -195,11 +211,11 @@ function scheda(t){
 }
 
 $('bEventi').onclick=()=>{
-  apri('<b>Eventi in alto</b>'+Object.entries(CAT).map(([id,[n,col]])=>`<label style="color:${col}"><input type="checkbox" style="width:auto" data-c="${id}"${S.noCat.includes(id)?'':' checked'}> ${n}</label>`).join(''),true,'bEventi');
+  apri('<b>Eventi in alto</b><div style="height:8px"></div>'+Object.entries(CAT).map(([id,[n,col]])=>`<label class="cella" style="color:${col}"><input type="checkbox" style="width:18px;height:18px;vertical-align:middle;margin:0 10px 0 0" data-c="${id}"${S.noCat.includes(id)?'':' checked'}> ${n}</label>`).join(''),true,'bEventi');
   k.querySelectorAll('input').forEach(i=>i.onchange=()=>{inverti(S.noCat,i.dataset.c);disegna();});
 };
 function nascosti(){
-  apri('<b>Personaggi nascosti</b>'+(S.nascosti.map((n,i)=>`<p><button data-i="${i}">Ripristina</button> ${n}</p>`).join('')||'<p>Nessuno.</p>'),true,'bNascosti');
+  apri('<b>Personaggi nascosti</b><div style="height:8px"></div>'+(S.nascosti.map((n,i)=>`<button class="cella" data-i="${i}">${esc(n)}<br><small>Tocca per ripristinare</small></button>`).join('')||'<p>Nessuno.</p>'),true,'bNascosti');
   k.querySelectorAll('button').forEach(b=>b.onclick=()=>{inverti(S.nascosti,S.nascosti[b.dataset.i]);nascosti();disegna();});
 }
 $('bNascosti').onclick=nascosti;
@@ -224,7 +240,7 @@ $('bPeriodo').onclick=()=>{
     $('arco').setAttribute('stroke-dasharray',`${Math.max(2,(V[att]-MIN)/(MAX-MIN)*100)} 100`);
   };
   const costruisci=()=>{
-    const a=$('area'); a.style.justifyContent='center'; a.style.overflow='';
+    const a=$('area'); a.style.justifyContent='center'; a.style.overflow=''; a.style.gap='8px';
     if(modo===2){ elencoPeriodi(a); return; }
     if(modo===0){
       a.innerHTML=`<div id="gran"></div><svg id="dial" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="arco" cx="100" cy="100" r="86" fill="none" stroke="#c9a84c" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 100 100)"/><circle cx="100" cy="100" r="70" fill="var(--card)" stroke="var(--line)"/><g id="tacche">${Array.from({length:36},(_,i)=>`<line x1="100" y1="42" x2="100" y2="54" transform="rotate(${i*10} 100 100)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>`).join('')}</g></svg>`;
@@ -334,7 +350,7 @@ qs.oninput=()=>{
   const t=norm(qs.value.trim());
   if(!t){ if(trovato){trovato=null;disegna();} chiudi(); return; }
   const r=PERSONE.filter(p=>norm(p.nome).includes(t)).slice(0,8);
-  apri(r.length?r.map((p,i)=>`<p style="margin:2px 0"><button data-i="${i}" style="width:100%;text-align:left">${esc(p.nome)} <small>${fmt(p.n)}–${fmt(p.m)}</small></button></p>`).join(''):'<p>Nessun nome.</p>',true,'');
+  apri(r.length?r.map((p,i)=>`<button class="cella" data-i="${i}">${esc(p.nome)} <small>${fmt(p.n)}–${fmt(p.m)}</small></button>`).join(''):'<p>Nessun nome.</p>',true,'');
   k.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{const p=r[b.dataset.i];chiudi();qs.blur();vaiA(p);});
 };
 qs.onkeydown=e=>{ if(e.key==='Enter'){ const b=k.querySelector('button[data-i]'); if(b) b.click(); qs.blur(); } };
@@ -362,7 +378,7 @@ function modulo(p,fine){
   let sel=0;
   const et=v=>v<0?fmt(v):v+' d.C.';
   const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(p?p.nome:'')}" ${p&&!estra(p)?'readonly':''} style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em"></div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gr('zona',[['E','Europa'],['A','Asia e M. Oriente']])}<p></p><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
+  apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(p?p.nome:'')}" ${p&&!estra(p)?'readonly':''} style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em"></div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gz()}<p></p><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
   const campi=[0,1].map(j=>{const f=document.createElement('div');f.className='camp';f.onclick=()=>{sel=j;agg();tk();};$('mc').append(f);return f;});
   const agg=()=>{
     campi.forEach((f,j)=>{f.innerHTML=`<small>${j?'Morte o fine':'Nascita o inizio'}</small><br><b>${et(s.V[j])}</b>`;f.classList.toggle('sel',j===sel);});
@@ -429,7 +445,7 @@ function infoWiki(p){
 }
 
 function wiki(){
-  apri(`<div class="pag"><div class="riga"><button id="wv">Verifica</button><button id="wa">Da Wikidata</button><button id="wm">A mano</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>Verifica date</b> confronta i personaggi attuali con Wikidata e ti lascia scegliere cosa correggere.<br><b>Aggiungi personaggio</b> cerca un nome e lo importa.</p></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
+  apri(`<div class="pag"><div class="riga"><button id="wm">A mano</button><button id="wv">Verifica</button><button id="wa">Da Wikidata</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>A mano</b> inserisce un personaggio da zero.<br><b>Verifica</b> confronta i personaggi attuali con Wikidata e ti lascia scegliere cosa correggere.<br><b>Da Wikidata</b> cerca un nome e lo importa.</p></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
   $('wx').onclick=chiudi; $('wv').onclick=verificaUI; $('wa').onclick=aggiungiUI; $('wm').onclick=()=>modulo(null);
 }
 $('bWiki').onclick=wiki;
@@ -500,7 +516,7 @@ function aggiungiUI(){
     try{
       let c=(await cerca(t)).filter(x=>x.uomo);
       if(!c.length) c=(await cerca(t,'en')).filter(x=>x.uomo);
-      wr.innerHTML=c.length?c.map((x,i)=>`<div class="rg"><b>${esc(x.label)}</b> <small>${x.nasc?fmt(x.nasc.a):'?'}–${x.mor?fmt(x.mor.a):'?'}</small><br><small>${esc(x.d)}</small><br><button data-i="${i}">Scegli</button></div>`).join(''):'<p>Nessun personaggio trovato.</p>';
+      wr.innerHTML=c.length?c.map((x,i)=>`<button class="cella" data-i="${i}"><b>${esc(x.label)}</b> <small>${x.nasc?fmt(x.nasc.a):'?'}–${x.mor?fmt(x.mor.a):'?'}</small><br><small>${esc(x.d)}</small></button>`).join(''):'<p>Nessun personaggio trovato.</p>';
       wr.onclick=e=>{const b=e.target.closest('button[data-i]'); if(b) configura(c[b.dataset.i],box);};
     }catch(e){ wr.textContent='Errore di rete. Riprova.'; }
   };
@@ -512,7 +528,7 @@ function configura(x,box){
   if(PERSONE.some(p=>(S.wd[p.nome]||{}).q===x.q||p.nome.toLowerCase()===x.label.toLowerCase())) return avv('È già presente.');
   const s={area:AREE[0].id,imp:2,zona:'E'};
   const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  box.innerHTML=`<p><b>${esc(x.label)}</b> ${fmt(x.nasc.a)}–${fmt(x.mor.a)}<br><small>${esc(x.d)}</small></p><p>Area</p>${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p>Importanza</p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p>Zona</p>${gr('zona',[['E','Europa'],['A','Asia e M. Oriente']])}<p></p><div class="riga"><button id="wi">Indietro</button><button id="wk">Aggiungi</button></div>`;
+  box.innerHTML=`<p><b>${esc(x.label)}</b> ${fmt(x.nasc.a)}–${fmt(x.mor.a)}<br><small>${esc(x.d)}</small></p><p>Area</p>${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p>Importanza</p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p>Zona</p>${gz()}<p></p><div class="riga"><button id="wi">Indietro</button><button id="wk">Aggiungi</button></div>`;
   const agg=()=>box.querySelectorAll('button[data-f]').forEach(b=>b.classList.toggle('on',String(s[b.dataset.f])===b.dataset.v));
   box.querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{s[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;agg();});
   agg(); $('wi').onclick=aggiungiUI;
@@ -561,9 +577,9 @@ async function occupazioni(q){
 }
 
 function elencoPeriodi(box){
-  box.style.justifyContent='flex-start'; box.style.overflow='auto';
+  box.style.justifyContent='flex-start'; box.style.overflow='auto'; box.style.gap='0';
   const l=S.periodi;
-  box.innerHTML=`<div class="riga" style="flex:none"><button id="pn">Nuovo</button><button id="pw">Da Wikidata</button></div>`+l.map((q,i)=>`<div class="rg" style="flex:none"><button data-p="${i}" style="width:100%;text-align:left"><b>${esc(q.nome)}</b> <small>${fmt(q.a)}–${fmt(q.b)}</small></button><button data-m="${i}">Modifica</button></div>`).join('');
+  box.innerHTML=`<div class="riga" style="flex:none;margin-bottom:8px"><button id="pn">Nuovo</button><button id="pw">Da Wikidata</button></div>`+l.map((q,i)=>`<div class="voce" style="flex:none"><button class="cella" data-p="${i}"><b>${esc(q.nome)}</b> <small>${fmt(q.a)}–${fmt(q.b)}</small></button><button data-m="${i}">Modifica</button></div>`).join('');
   box.onclick=e=>{
     const b=e.target.closest('button'); if(!b) return;
     if(b.id==='pn') return moduloPeriodo(null);
@@ -574,7 +590,7 @@ function elencoPeriodi(box){
 }
 function periodiWikidata(box){
   box.onclick=null;
-  box.innerHTML=`<div class="riga" style="flex:none"><input id="pq" placeholder="Es. Cubismo" style="flex:1;min-width:0;width:auto"><button id="pc" style="flex:none;padding:0 14px">Cerca</button><button id="pi" style="flex:none;padding:0 14px">Elenco</button></div><div id="pr"></div>`;
+  box.innerHTML=`<div class="riga" style="flex:none;margin-bottom:8px"><input id="pq" placeholder="Es. Cubismo" style="flex:1;min-width:0;width:auto"><button id="pc" style="flex:none;padding:0 14px">Cerca</button><button id="pi" style="flex:none;padding:0 14px">Elenco</button></div><div id="pr"></div>`;
   const pr=$('pr');
   const vai=async()=>{
     const t=$('pq').value.trim(); if(!t) return;
@@ -583,7 +599,7 @@ function periodiWikidata(box){
       const j=await wd({action:'wbsearchentities',search:t,language:'it',uselang:'it',type:'item',limit:'10'});
       const ids=(j.search||[]).map(s=>s.id), dati=await entitaPer(ids);
       const c=ids.map(id=>dati[id]).filter(Boolean).sort((x,y)=>(y.a!=null)-(x.a!=null));
-      pr.innerHTML=c.length?c.map((x,i)=>`<div class="rg" style="flex:none"><b>${esc(x.label)}</b> <small>${x.a!=null?fmt(x.a):'?'}–${x.b!=null?fmt(x.b):'?'}</small><br><small>${esc(x.d)}</small><br><button data-i="${i}">Scegli</button></div>`).join(''):'<p>Niente trovato.</p>';
+      pr.innerHTML=c.length?c.map((x,i)=>`<button class="cella" data-i="${i}"><b>${esc(x.label)}</b> <small>${x.a!=null?fmt(x.a):'?'}–${x.b!=null?fmt(x.b):'?'}</small><br><small>${esc(x.d)}</small></button>`).join(''):'<p>Niente trovato.</p>';
       pr.onclick=e=>{const b=e.target.closest('button[data-i]'); if(b){ const x=c[b.dataset.i]; moduloPeriodo(null,{nome:x.label,a:x.a,b:x.b,q:x.q}); }};
     }catch(e){ pr.textContent='Errore di rete. Riprova.'; }
   };
@@ -635,13 +651,14 @@ const inverti2=(l,v)=>{const i=l.indexOf(v); i<0?l.push(v):l.splice(i,1);};
 function filtri(){
   const voc=[...new Set(PERSONE.flatMap(p=>p.tags||[]))].sort();
   const n=t=>PERSONE.filter(p=>(p.tags||[]).includes(t)).length;
-  apri(`<b>Area geografica</b><p>${[['','Tutto il mondo'],['E','Europa'],['A','Asia e M. Oriente']].map(([v,t])=>`<button data-z="${v}" class="${zona===v?'on':''}">${t}</button>`).join(' ')}</p><b>Tag</b><p>${voc.map(t=>`<button data-g="${esc(t)}" class="${filtroTag.includes(t)?'on':''}">${esc(t)} <small>${n(t)}</small></button>`).join(' ')||'Nessun tag.'}</p>${filtroTag.length?'<p><button id="fz">Togli i tag</button></p>':''}`,true,'bZona');
+  apri(`<b>Area geografica</b><p>${[['','Tutto il mondo'],...ZONE].map(([v,t])=>`<button data-z="${v}" class="${zona===v?'on':''}">${t}</button>`).join(' ')}</p><b>Tag</b><p>${voc.map(t=>`<button data-g="${esc(t)}" class="${filtroTag.includes(t)?'on':''}">${esc(t)} <small>${n(t)}</small></button>`).join(' ')||'Nessun tag.'}</p>${filtroTag.length?'<p><button id="fz">Togli i tag</button></p>':''}`,true,'bZona');
   k.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{zona=b.dataset.z;scrollY=0;disegna();filtri();});
   k.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{inverti2(filtroTag,b.dataset.g);scrollY=0;disegna();filtri();});
   if($('fz')) $('fz').onclick=()=>{filtroTag=[];disegna();filtri();};
 }
 $('bZona').onclick=filtri;
 
+const gz=()=>`<div class="griglia">${ZONE.map(([v,n])=>`<button data-f="zona" data-v="${v}">${n}</button>`).join('')}</div>`;
 // i tab si chiudono toccandoli di nuovo
 ['bLiv','bZona','bEventi','bPeriodo','bNascosti','bWiki'].forEach(id=>{const f=$(id).onclick;$(id).onclick=()=>(!k.hidden&&k.dataset.tab===id)?chiudi():f();});
 // dopo una pausa Android può azzerare il disegno: lo rifacciamo da capo

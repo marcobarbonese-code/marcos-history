@@ -5,7 +5,7 @@ const AREE = [
   { id: 'pensiero', nome: 'Filosofia, scienza, spiritualità', colore: '#3d7fd0' }
 ];
 
-// [nome, nascita, morte, area, importanza 1-3, zona ('E' Europa, 'A' Asia), soloAttivita]
+// [nome, nascita, morte, area, importanza 1-3, zona (vedi ZONE in riferimenti.js: E Europa, M Medio Oriente, S Asia meridionale, O Asia orientale, F Africa, N Americhe, P Oceania), soloAttivita]
 const PERSONE = [
   ['Caravaggio',1571,1610,'arte',1,'E'], ['Tintoretto',1518,1594,'arte',2,'E'],
   ['Federico Barocci',1535,1612,'arte',3,'E'], ['El Greco',1541,1614,'arte',2,'E'],
@@ -13,18 +13,18 @@ const PERSONE = [
   ['Annibale Carracci',1560,1609,'arte',2,'E'], ['Orazio Gentileschi',1563,1639,'arte',3,'E'],
   ['Rubens',1577,1640,'arte',1,'E'], ['Guido Reni',1575,1642,'arte',2,'E'],
   ['Artemisia Gentileschi',1593,1653,'arte',2,'E'], ['Carlo Maderno',1556,1629,'arte',3,'E'],
-  ['Bernini',1598,1680,'arte',1,'E'], ['Mimar Sinan',1489,1588,'arte',2,'A'],
-  ['Kanō Eitoku',1543,1590,'arte',3,'A'], ['Reza Abbasi',1565,1635,'arte',3,'A'],
-  ['Dong Qichang',1555,1636,'arte',3,'A'], ['Bichitr',1610,1660,'arte',3,'A',true],
+  ['Bernini',1598,1680,'arte',1,'E'], ['Mimar Sinan',1489,1588,'arte',2,'M'],
+  ['Kanō Eitoku',1543,1590,'arte',3,'O'], ['Reza Abbasi',1565,1635,'arte',3,'M'],
+  ['Dong Qichang',1555,1636,'arte',3,'O'], ['Bichitr',1610,1660,'arte',3,'S',true],
   ['Torquato Tasso',1544,1595,'lett',2,'E'], ['Giambattista Marino',1569,1625,'lett',3,'E'],
   ['Cervantes',1547,1616,'lett',1,'E'], ['Lope de Vega',1562,1635,'lett',2,'E'],
-  ['Shakespeare',1564,1616,'lett',1,'E'], ['Tulsidas',1532,1623,'lett',3,'A'],
-  ['Tang Xianzu',1550,1616,'lett',3,'A'], ['Izumo no Okuni',1572,1613,'lett',3,'A'],
+  ['Shakespeare',1564,1616,'lett',1,'E'], ['Tulsidas',1532,1623,'lett',3,'S'],
+  ['Tang Xianzu',1550,1616,'lett',3,'O'], ['Izumo no Okuni',1572,1613,'lett',3,'O'],
   ['Palestrina',1525,1594,'musica',2,'E'], ['Vincenzo Galilei',1520,1591,'musica',3,'E'],
   ['Gesualdo da Venosa',1566,1613,'musica',3,'E'], ['Monteverdi',1567,1643,'musica',1,'E'],
   ['Giordano Bruno',1548,1600,'pensiero',2,'E'], ['Francis Bacon',1561,1626,'pensiero',2,'E'],
-  ['Galileo Galilei',1564,1642,'pensiero',1,'E'], ['Li Shizhen',1518,1593,'pensiero',3,'A'],
-  ['Matteo Ricci',1552,1610,'pensiero',2,'A'], ['Mulla Sadra',1571,1640,'pensiero',3,'A']
+  ['Galileo Galilei',1564,1642,'pensiero',1,'E'], ['Li Shizhen',1518,1593,'pensiero',3,'O'],
+  ['Matteo Ricci',1552,1610,'pensiero',2,'O'], ['Mulla Sadra',1571,1640,'pensiero',3,'M']
 ].map(([nome, n, m, area, imp, zona, att]) => ({ nome, n, m, area, imp, zona, att }));
 
 // [anno, titolo, importanza, categoria: p politici, s sociali/religiosi, c culturali, i invenzioni]
