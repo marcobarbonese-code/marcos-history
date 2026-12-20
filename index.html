@@ -13,7 +13,7 @@
 :root[data-theme=dark]{color-scheme:dark;--bg:#141414;--fg:#eee;--mut:#999;--line:#333;--card:#222}
 #card.alto{bottom:auto}
 .riga{display:flex;gap:6px}
-.riga button{flex:1 1 0;min-width:0;padding:9px 2px;touch-action:manipulation}
+.riga button{flex:1 1 0;min-width:0;height:40px;padding:0 2px;touch-action:manipulation}
 #card.pieno{top:0;left:0;right:0;bottom:0;max-width:none;max-height:none;border-radius:0;margin:0;border:0;display:flex;flex-direction:column}
 .pag{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0}
 #gran{font-size:44px;text-align:center;line-height:1.1}
@@ -23,13 +23,13 @@
 .col input{width:58%}
 .camp{border:1px solid var(--line);border-radius:12px;padding:8px}.camp.sel{border-color:#c9a84c}
 .tabs{gap:0;border-bottom:1px solid var(--line)}
-.tabs button{background:none;border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--mut);padding:11px 1px;font-size:14px}
+.tabs button{background:none;border:0;border-radius:0;border-bottom:3px solid transparent;color:var(--mut);padding:11px 1px;height:auto;font-size:14px}
 .lista{overflow:auto;flex:1;min-height:0}
 .rg{border-bottom:1px solid var(--line);padding:8px 0}
 .rg small{color:var(--mut)}
 .rg button{margin-top:8px}
-#bar>.riga:first-child button{padding:3px 2px}
-#cerca{width:100%;border-radius:16px}
+.riga input,.pag>input{height:40px}
+#cerca{width:100%;height:40px;border-radius:16px}
 .tasti{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .tasti button{padding:12px 0;font-size:22px;border-radius:12px;touch-action:manipulation}
 .tabs button.on{color:#c9a84c;border-bottom-color:#c9a84c}
@@ -40,6 +40,10 @@ body{display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(s
 button,select,input{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:5px 11px;white-space:nowrap}
 button.on{border-color:#c9a84c;color:#c9a84c}
 input{width:90px}
+input:not([type=checkbox]){border-color:#c9a84c;-webkit-appearance:none;appearance:none}
+input:not([type=checkbox]):focus{outline:none;box-shadow:0 0 0 1px #c9a84c}
+input[type=checkbox]{accent-color:#c9a84c}
+#card a{color:#c9a84c}
 canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 #card{position:fixed;left:8px;right:8px;bottom:40px;max-width:420px;max-height:65%;overflow:auto;margin:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 6px 24px #0004}
 #card[hidden]{display:none}
@@ -240,7 +244,7 @@ $('bPeriodo').onclick=()=>{
     $('arco').setAttribute('stroke-dasharray',`${Math.max(2,(V[att]-MIN)/(MAX-MIN)*100)} 100`);
   };
   const costruisci=()=>{
-    const a=$('area'); a.style.justifyContent='center'; a.style.overflow=''; a.style.gap='8px';
+    const a=$('area'); a.style.justifyContent='center'; a.style.overflow=''; a.style.gap='8px'; a.style.paddingBottom='16vh';
     if(modo===2){ elencoPeriodi(a); return; }
     if(modo===0){
       a.innerHTML=`<div id="gran"></div><svg id="dial" viewBox="0 0 200 200"><circle cx="100" cy="100" r="86" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="arco" cx="100" cy="100" r="86" fill="none" stroke="#c9a84c" stroke-width="14" stroke-linecap="round" pathLength="100" transform="rotate(-90 100 100)"/><circle cx="100" cy="100" r="70" fill="var(--card)" stroke="var(--line)"/><g id="tacche">${Array.from({length:36},(_,i)=>`<line x1="100" y1="42" x2="100" y2="54" transform="rotate(${i*10} 100 100)" stroke="var(--fg)" stroke-width="2" stroke-linecap="round"/>`).join('')}</g></svg>`;
@@ -577,13 +581,14 @@ async function occupazioni(q){
 }
 
 function elencoPeriodi(box){
-  box.style.justifyContent='flex-start'; box.style.overflow='auto'; box.style.gap='0';
+  box.style.justifyContent='flex-start'; box.style.overflow='auto'; box.style.gap='0'; box.style.paddingBottom='0';
   const l=S.periodi;
-  box.innerHTML=`<div class="riga" style="flex:none;margin-bottom:8px"><button id="pn">Nuovo</button><button id="pw">Da Wikidata</button></div>`+l.map((q,i)=>`<div class="voce" style="flex:none"><button class="cella" data-p="${i}"><b>${esc(q.nome)}</b> <small>${fmt(q.a)}–${fmt(q.b)}</small></button><button data-m="${i}">Modifica</button></div>`).join('');
+  box.innerHTML=`<div class="riga" style="flex:none;margin-bottom:8px"><button id="pn">Nuovo</button><button id="pw">Da Wikidata</button></div>`+(dal!==null?`<button class="cella" data-n="1">✕ Togli ${perNome?'«'+esc(perNome)+'»':'l’intervallo attivo'}</button>`:'')+l.map((q,i)=>`<div class="voce" style="flex:none"><button class="cella" data-p="${i}"><b>${esc(q.nome)}</b> <small>${fmt(q.a)}–${fmt(q.b)}</small></button><button data-m="${i}">Modifica</button></div>`).join('');
   box.onclick=e=>{
     const b=e.target.closest('button'); if(!b) return;
     if(b.id==='pn') return moduloPeriodo(null);
     if(b.id==='pw') return periodiWikidata(box);
+    if(b.dataset.n!==undefined){ dal=al=null; perNome=null; chiudi(); disegna(); return; }
     if(b.dataset.p!==undefined){ const q=l[b.dataset.p]; return applicaIntervallo(q.a,q.b,q.nome); }
     if(b.dataset.m!==undefined) return moduloPeriodo(l[b.dataset.m]);
   };
