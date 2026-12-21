@@ -108,7 +108,10 @@ PERSONE.forEach(p=>{const u=(typeof INCERTE!=='undefined'?INCERTE:{})[p.orig]||[
 if(!S.periodi){ S.periodi=[]; S.perVer=0; }
 if(S.perVer===undefined) S.perVer=1;
 PERIODI.filter(p=>(p[3]||1)>S.perVer).forEach(([nome,a,b])=>{ if(!S.periodi.some(q=>q.nome===nome)) S.periodi.push({nome,a,b}); });
-S.perVer=Math.max(...PERIODI.map(p=>p[3]||1)); S.periodi.sort((x,y)=>x.a-y.a); salva();
+S.perVer=Math.max(...PERIODI.map(p=>p[3]||1)); S.periodi.sort((x,y)=>x.a-y.a);
+// l'età contemporanea arriva sempre all'anno in corso (se cambi la fine a mano, resta la tua)
+S.periodi.forEach(q=>{ if(q.nome==='Età contemporanea'&&(q.b===2000||q.b===q.auto)) q.b=q.auto=new Date().getFullYear(); });
+salva();
 let W,H,TOP=30,inizio=1485,ppa=1,scrollY=0,altezza=0,hit=[];
 let contemporanei=null, dal=null, al=null, linea=null, livello=0, zona='', trovato=null, perNome=null, filtroTag=[];
 const tema=t=>{document.documentElement.dataset.theme=t;};
@@ -116,7 +119,7 @@ tema(S.tema||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))
 const chiuse=new Set();
 const x=a=>(a-inizio)*ppa;
 const fmt=a=>a<0?-a+' a.C.':String(a);
-const vita=p=>(p.ni?'circa ':'')+fmt(p.n)+'–'+(p.mi?'circa ':'')+fmt(p.m);
+const vita=p=>(p.ni?'circa ':'')+fmt(p.n)+'–'+(p.vivo?'oggi':(p.mi?'circa ':'')+fmt(p.m));
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const inverti=(l,v,salvare=true)=>{const i=l.indexOf(v);i<0?l.push(v):l.splice(i,1);if(salvare)salva();};
 
@@ -656,13 +659,26 @@ async function occupazioni(q){
   return Object.values(l.entities||{}).map(e=>((e.labels||{}).it||(e.labels||{}).en||{}).value).filter(Boolean).map(s=>s.toLowerCase());
 }
 
+const aperti={}; // gruppi di periodi aperti nell'elenco
+function gruppiHtml(l){
+  const gr={}, di={}; Object.entries(GRUPPI_PERIODI).forEach(([g,v])=>v.forEach(n=>di[n]=g));
+  l.forEach((q,i)=>{ (gr[di[q.nome]||'Altri']=gr[di[q.nome]||'Altri']||[]).push([q,i]); });
+  return [...Object.keys(GRUPPI_PERIODI),'Altri'].filter(g=>gr[g]).map(g=>`<div class="gr" data-g="${esc(g)}" style="flex:none"><button class="cella" data-g="${esc(g)}"><span>▸ </span><b>${esc(g)}</b> <small>${gr[g].length}</small></button><div class="gc">`+gr[g].map(([q,i])=>`<div class="voce" style="flex:none"><button class="cella" data-p="${i}"><b>${esc(q.nome)}</b> <small>${fmt(q.a)}–${fmt(q.b)}</small></button><button data-m="${i}">Modifica</button></div>`).join('')+'</div></div>').join('');
+}
 function elencoPeriodi(box){
   box.style.justifyContent='flex-start'; box.style.overflow='auto'; box.style.gap='0'; box.style.paddingBottom='0';
   const l=S.periodi;
-  box.innerHTML=`<div class="riga" style="flex:none;margin-bottom:8px"><button id="pn">Nuovo</button><button id="pw">Da Wikidata</button></div>`+(dal!==null?`<button class="cella" data-n="1">✕ Togli ${perNome?'«'+esc(perNome)+'»':'l’intervallo attivo'}</button>`:'')+l.map((q,i)=>`<div class="voce" style="flex:none"><button class="cella" data-p="${i}"><b>${esc(q.nome)}</b> <small>${fmt(q.a)}–${fmt(q.b)}</small></button><button data-m="${i}">Modifica</button></div>`).join('');
+  box.innerHTML=`<div class="riga" style="flex:none;margin-bottom:8px"><button id="pn">Nuovo</button><button id="pw">Da Wikidata</button></div><input id="pf" placeholder="Cerca un periodo" style="flex:none;width:100%;height:40px;margin-bottom:8px">`+(dal!==null?`<button class="cella" data-n="1">✕ Togli ${perNome?'«'+esc(perNome)+'»':'l’intervallo attivo'}</button>`:'')+gruppiHtml(l);
+  const senza=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  box.oninput=e=>{ if(e.target.id!=='pf') return; const t=senza(e.target.value.trim());
+    box.querySelectorAll('.voce').forEach(v=>{ v.style.display=senza(v.querySelector('b').textContent).includes(t)?'':'none'; });
+    box.querySelectorAll('.gr').forEach(g=>{ const vis=[...g.querySelectorAll('.voce')].some(v=>v.style.display!=='none');
+      g.style.display=vis?'':'none'; g.querySelector('.gc').style.display=(t||g.dataset.g in aperti)?'':'none'; }); };
+  box.querySelectorAll('.gr').forEach(g=>{ const ap=g.dataset.g in aperti; g.querySelector('.gc').style.display=ap?'':'none'; g.querySelector('span').textContent=ap?'▾ ':'▸ '; });
   box.onclick=e=>{
     const b=e.target.closest('button'); if(!b) return;
     if(b.id==='pn') return moduloPeriodo(null);
+    if(b.dataset.g!==undefined){ const g=b.dataset.g; if(g in aperti) delete aperti[g]; else aperti[g]=1; const gc=b.parentNode.querySelector('.gc'); gc.style.display=g in aperti?'':'none'; b.firstChild.textContent=(g in aperti?'▾ ':'▸ '); return; }
     if(b.id==='pw') return periodiWikidata(box);
     if(b.dataset.n!==undefined){ dal=al=null; perNome=null; chiudi(); disegna(); return; }
     if(b.dataset.p!==undefined){ const q=l[b.dataset.p]; return applicaIntervallo(q.a,q.b,q.nome); }

@@ -9,7 +9,7 @@ const INCERTE = {
   'Federico Barocci':['n'],'El Greco':['n'],'Artemisia Gentileschi':['m'],
   'Giorgione':['n'],'Tiziano':['n'],'Bruegel il Vecchio':['n'],'Rabelais':['n'],'Josquin Desprez':['n'],
   'Adrian Willaert':['n'],'William Byrd':['n'],'Erasmo da Rotterdam':['n'],'Behzad':['n'],
-  "Wu Cheng'en":['n'],'Fuzûlî':['n']
+  "Wu Cheng'en":['n'],'Fuzûlî':['n'],'Tawaraya Sōtatsu':['n','m'],'Cao Xueqin':['n'],'Jan van Eyck':['n'],'Beato Angelico':['n'],'Piero della Francesca':['n'],'Giovanni Bellini':['n'],'Bosch':['n'],'François Villon':['m'],'Thomas Malory':['n'],'John Dunstable':['n'],'Ockeghem':['n'],'Heinrich Isaac':['n'],'Zeami':['n','m'],'Kabir':['m']
 };
 
 // Periodi di riferimento (anni approssimativi: in app si modificano o si recuperano da Wikidata)
@@ -39,6 +39,14 @@ const PERIODI = [
   ['Rivoluzione digitale',1970,2000,2]
 ];
 
+// Gruppi dell'elenco Periodi (i periodi creati da te finiscono in «Altri»)
+const GRUPPI_PERIODI = {
+  'Arte e cultura':['Umanesimo','Rinascimento','Manierismo','Caravaggismo','Barocco','Illuminismo','Neoclassicismo','Romanticismo','Impressionismo','Decadentismo','Cubismo','Surrealismo','Primo Rinascimento','Alto Rinascimento','Rococò','Realismo','Art Nouveau','Espressionismo','Futurismo','Dadaismo','Belle Époque'],
+  'Storia e politica':['Riforma e Controriforma','Spedizioni di Zheng He','Grandi esplorazioni','Età moderna','Assolutismo','Rivoluzione americana','Rivoluzione francese','Età contemporanea','Età napoleonica','Restaurazione','Risorgimento','Imperialismo','Dominio britannico in India','Rivoluzione cinese','Prima guerra mondiale','Periodo tra le due guerre','Seconda guerra mondiale','Decolonizzazione','Guerra fredda'],
+  'Stati e dinastie':['Dinastia Ming','Azuchi-Momoyama','Periodo Edo','Impero timuride','Impero azteco','Impero inca','Apogeo ottomano','Periodo Sengoku','Impero safavide','Impero moghul','Sakoku','Dinastia Qing','Periodo Meiji'],
+  'Scienza, economia e società':['Rivoluzione scientifica','Rivoluzione industriale','Grande divergenza','Seconda rivoluzione industriale','Rivoluzione digitale']
+};
+
 // Tag iniziali dei personaggi (un personaggio può averne più d'uno; in app si modificano)
 const TAGS = {
   'Caravaggio':['pittore'],'Tintoretto':['pittore'],'Federico Barocci':['pittore'],'El Greco':['pittore'],
@@ -63,5 +71,57 @@ const TAGS = {
   'Martin Lutero':['teologo'],'Giovanni Calvino':['teologo'],'Andrea Vesalio':['medico'],'Tycho Brahe':['scienziato'],
   'Behzad':['pittore'],'Wen Zhengming':['pittore','calligrafo','poeta'],'Abd al-Samad':['pittore'],
   "Wu Cheng'en":['scrittore'],'Fuzûlî':['poeta'],'Wang Yangming':['filosofo'],
-  'Solimano il Magnifico':['sovrano'],'Akbar il Grande':['sovrano']
+  'Solimano il Magnifico':['sovrano'],'Akbar il Grande':['sovrano'],
+  'Frans Hals':['pittore'],'Poussin':['pittore'],'Velázquez':['pittore'],'Van Dyck':['pittore'],'Claude Lorrain':['pittore'],
+  'Rembrandt':['pittore','incisore'],'Vermeer':['pittore'],'Luca Giordano':['pittore'],'Borromini':['architetto'],
+  'Pietro da Cortona':['pittore','architetto'],'Christopher Wren':['architetto','scienziato'],'Hardouin-Mansart':['architetto'],
+  'Calderón de la Barca':['drammaturgo'],'Corneille':['drammaturgo'],'John Milton':['poeta'],
+  'Molière':['drammaturgo','attore'],'Racine':['drammaturgo'],'Frescobaldi':['compositore'],'Heinrich Schütz':['compositore'],
+  'Lully':['compositore'],'Corelli':['compositore','violinista'],'Purcell':['compositore'],'Alessandro Scarlatti':['compositore'],
+  'Thomas Hobbes':['filosofo'],'Cartesio':['filosofo','matematico'],'Blaise Pascal':['filosofo','matematico','scienziato'],
+  'Robert Boyle':['scienziato'],'Christiaan Huygens':['scienziato','inventore'],'Spinoza':['filosofo'],'John Locke':['filosofo'],
+  'Isaac Newton':['scienziato','matematico'],'Leibniz':['filosofo','matematico'],'Ustad Ahmad Lahori':['architetto'],
+  'Tawaraya Sōtatsu':['pittore'],'Bada Shanren':['pittore','calligrafo'],'Shitao':['pittore'],'Matsuo Bashō':['poeta'],
+  'Ihara Saikaku':['scrittore','poeta'],'Chikamatsu Monzaemon':['drammaturgo'],'Pu Songling':['scrittore'],
+  'Seki Takakazu':['matematico'],'Huang Zongxi':['filosofo'],'Dara Shikoh':['mistico','scrittore'],'Guru Gobind Singh':['guru','poeta'],
+  'Watteau':['pittore'],'Tiepolo':['pittore'],'Canaletto':['pittore'],'William Hogarth':['pittore','incisore'],
+  'François Boucher':['pittore'],'Gainsborough':['pittore'],'Goya':['pittore','incisore'],'Jacques-Louis David':['pittore'],
+  'Filippo Juvarra':['architetto'],'Luigi Vanvitelli':['architetto'],'Boullée':['architetto'],'Robert Adam':['architetto'],
+  'Antonio Canova':['scultore'],'Daniel Defoe':['scrittore'],'Jonathan Swift':['scrittore'],'Carlo Goldoni':['drammaturgo'],
+  'Diderot':['scrittore','filosofo'],'Vittorio Alfieri':['drammaturgo','poeta'],'Goethe':['poeta','scrittore','drammaturgo'],
+  'Schiller':['poeta','drammaturgo','filosofo'],'Vivaldi':['compositore','violinista'],'Bach':['compositore'],
+  'Händel':['compositore'],'Gluck':['compositore'],'Haydn':['compositore'],'Mozart':['compositore'],'Beethoven':['compositore'],
+  'Giambattista Vico':['filosofo'],'Montesquieu':['filosofo','giurista'],'Voltaire':['filosofo','scrittore'],
+  'Linneo':['scienziato'],'David Hume':['filosofo'],'Rousseau':['filosofo','scrittore'],'Adam Smith':['economista','filosofo'],
+  'Kant':['filosofo'],'Lavoisier':['scienziato'],'Alessandro Volta':['scienziato','inventore'],
+  'Giuseppe Castiglione':['pittore','gesuita'],'Yosa Buson':['pittore','poeta'],'Itō Jakuchū':['pittore'],
+  'Utamaro':['pittore','incisore'],'Hokusai':['pittore','incisore'],'Cao Xueqin':['scrittore'],'Wu Jingzi':['scrittore'],
+  'Ueda Akinari':['scrittore'],'Mir Taqi Mir':['poeta'],'Jai Singh II':['sovrano','scienziato'],
+  'Motoori Norinaga':['filosofo'],'Sugita Genpaku':['medico'],'Dai Zhen':['filosofo','matematico'],
+  'Caspar David Friedrich':['pittore'],'Turner':['pittore'],'Delacroix':['pittore'],'Courbet':['pittore'],'Manet':['pittore'],
+  'Monet':['pittore'],'Rodin':['scultore'],'Cézanne':['pittore'],'Van Gogh':['pittore'],'Gaudí':['architetto'],
+  'Jane Austen':['scrittore'],'Manzoni':['scrittore','poeta'],'Leopardi':['poeta','filosofo'],
+  'Victor Hugo':['scrittore','poeta','drammaturgo'],'Dickens':['scrittore'],'Dostoevskij':['scrittore'],'Flaubert':['scrittore'],
+  'Tolstoj':['scrittore'],'Ibsen':['drammaturgo'],'Émile Zola':['scrittore'],'Paganini':['compositore','violinista'],
+  'Rossini':['compositore'],'Schubert':['compositore'],'Chopin':['compositore','pianista'],'Verdi':['compositore'],
+  'Wagner':['compositore'],'Čajkovskij':['compositore'],'Puccini':['compositore'],
+  'Hegel':['filosofo'],'Schopenhauer':['filosofo'],'Faraday':['scienziato'],'Darwin':['scienziato'],
+  'Karl Marx':['filosofo','economista'],'Pasteur':['scienziato'],'Mendel':['scienziato'],'Maxwell':['scienziato'],
+  'Mendeleev':['scienziato'],'Nietzsche':['filosofo'],'Marie Curie':['scienziato'],
+  'Hiroshige':['pittore','incisore'],'Mirza Ghalib':['poeta'],'José Rizal':['scrittore','medico'],
+  'Machado de Assis':['scrittore'],'Ram Mohan Roy':['filosofo'],'Muhammad Ali':['statista'],
+  'Fukuzawa Yukichi':['filosofo'],'Al-Afghani':['filosofo'],'Vivekananda':['filosofo','mistico'],
+  'Brunelleschi':['architetto','scultore'],'Donatello':['scultore'],'Jan van Eyck':['pittore'],'Beato Angelico':['pittore'],'Paolo Uccello':['pittore'],'Masaccio':['pittore'],'Leon Battista Alberti':['architetto','scrittore'],'Piero della Francesca':['pittore','matematico'],'Giovanni Bellini':['pittore'],'Mantegna':['pittore','incisore'],'Botticelli':['pittore'],'Bosch':['pittore'],
+  'Poggio Bracciolini':['scrittore'],'François Villon':['poeta'],'Thomas Malory':['scrittore'],'Boiardo':['poeta'],"Lorenzo de' Medici":['statista','poeta'],'Poliziano':['poeta'],'Sannazaro':['poeta'],
+  'Guillaume Dufay':['compositore'],'John Dunstable':['compositore'],'Ockeghem':['compositore'],'Heinrich Isaac':['compositore'],
+  'Nicola Cusano':['filosofo','matematico'],'Lorenzo Valla':['filosofo'],'Regiomontano':['matematico','scienziato'],'Marsilio Ficino':['filosofo'],'Pico della Mirandola':['filosofo'],
+  'Sesshū Tōyō':['pittore'],'Shen Zhou':['pittore','poeta','calligrafo'],'Qavam al-Din Shirazi':['architetto'],'Zeami':['drammaturgo','attore'],
+  'Zheng He':['esploratore'],'Ulugh Beg':['sovrano','scienziato'],'Sejong il Grande':['sovrano'],'Pachacútec':['sovrano'],'Kabir':['poeta','mistico'],'Nezahualcóyotl':['sovrano','poeta'],
+  'Matisse':['pittore'],'Frank Lloyd Wright':['architetto'],'Picasso':['pittore','scultore'],'Le Corbusier':['architetto'],'Duchamp':['artista'],'Salvador Dalí':['pittore'],'Jackson Pollock':['pittore'],'Andy Warhol':['artista'],
+  'Pirandello':['drammaturgo','scrittore'],'Proust':['scrittore'],'James Joyce':['scrittore'],'Kafka':['scrittore'],'George Orwell':['scrittore'],'Samuel Beckett':['drammaturgo'],'García Márquez':['scrittore'],
+  'Stravinskij':['compositore'],'Louis Armstrong':['musicista'],'The Beatles':['gruppo musicale'],'Charlie Chaplin':['regista','attore'],'Hitchcock':['regista'],'Fellini':['regista'],'Kubrick':['regista'],
+  'Freud':['medico'],'Max Planck':['scienziato'],'Einstein':['scienziato'],'Keynes':['economista'],'Wittgenstein':['filosofo'],'Hannah Arendt':['filosofo'],'Simone de Beauvoir':['filosofo','scrittore'],'Alan Turing':['matematico','scienziato'],
+  'Frida Kahlo':['pittore'],'Oscar Niemeyer':['architetto'],'Akira Kurosawa':['regista'],'Satyajit Ray':['regista'],'Hayao Miyazaki':['regista'],
+  'Tagore':['poeta','filosofo'],'Lu Xun':['scrittore'],'Borges':['scrittore','poeta'],'Nagib Mahfuz':['scrittore'],'Chinua Achebe':['scrittore'],
+  'Gandhi':['statista','mistico'],'Mao Zedong':['statista'],'Ambedkar':['giurista','statista'],'Nelson Mandela':['statista'],'Chen-Ning Yang':['scienziato'],'Tsung-Dao Lee':['scienziato']
 };
