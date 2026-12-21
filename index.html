@@ -97,12 +97,18 @@ try{Object.assign(S,JSON.parse(localStorage.getItem('mh')))}catch(e){}
 const salva=()=>{try{localStorage.setItem('mh',JSON.stringify(S))}catch(e){}};
 S.extra.forEach(e=>{if(e.zona==='A')e.zona='O';});
 Object.values(S.mod).forEach(m=>{if(m.zona==='A')delete m.zona;});
+// un personaggio aggiunto in app e poi entrato nei dati di base non va doppiato: restano le tue modifiche
+S.extra=S.extra.filter(e=>{ if(!PERSONE.some(p=>p.nome===e.nome)) return true; const {nome,q,tags,...d}=e; S.mod[nome]=Object.assign(d,S.mod[nome]); return false; });
 S.extra.forEach(e=>PERSONE.push(Object.assign({},e)));
 S.canc.forEach(n=>{const i=PERSONE.findIndex(p=>p.nome===n);if(i>=0)PERSONE.splice(i,1);});
 PERSONE.forEach(p=>{p.orig=p.nome;Object.assign(p,S.mod[p.nome]);});
 PERSONE.forEach(p=>{p.tags=(S.tg[p.nome]||TAGS[p.nome]||p.tags||[]).slice();});
 PERSONE.forEach(p=>{const u=(typeof INCERTE!=='undefined'?INCERTE:{})[p.orig]||[]; if(p.ni===undefined) p.ni=u.includes('n'); if(p.mi===undefined) p.mi=u.includes('m');});
-if(!S.periodi) S.periodi=PERIODI.map(([nome,a,b])=>({nome,a,b})).sort((x,y)=>x.a-y.a);
+// periodi: prima volta tutto l'elenco; poi solo i periodi aggiunti in versioni successive (quelli che hai eliminato non tornano)
+if(!S.periodi){ S.periodi=[]; S.perVer=0; }
+if(S.perVer===undefined) S.perVer=1;
+PERIODI.filter(p=>(p[3]||1)>S.perVer).forEach(([nome,a,b])=>{ if(!S.periodi.some(q=>q.nome===nome)) S.periodi.push({nome,a,b}); });
+S.perVer=Math.max(...PERIODI.map(p=>p[3]||1)); S.periodi.sort((x,y)=>x.a-y.a); salva();
 let W,H,TOP=30,inizio=1485,ppa=1,scrollY=0,altezza=0,hit=[];
 let contemporanei=null, dal=null, al=null, linea=null, livello=0, zona='', trovato=null, perNome=null, filtroTag=[];
 const tema=t=>{document.documentElement.dataset.theme=t;};
