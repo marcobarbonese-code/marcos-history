@@ -227,7 +227,7 @@ const chiudi=()=>{k.hidden=true;marca();};
 function scheda(t){
   if(t.e) return apri(`<b>${t.e[1]}</b><p>${fmt(t.e[0])} · ${CAT[t.e[3]][0]}</p>`);
   const p=t.p, opz=(campo,voci)=>voci.map(([v,n])=>`<button data-f="${campo}" data-v="${v}" class="${p[campo]==v?'on':''}">${n}</button>`).join(' ');
-  apri(`<b>${esc(p.nome)}</b><p>${p.att?'Attivo':'Vita'} ${vita(p)}${p.att?'':' · circa '+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
+  apri(`<b>${esc(p.nome)}</b><p>${p.att?'Attivo':'Vita'} ${vita(p)}${p.att?'':' · '+((p.ni||p.mi)?'circa ':'')+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
   <p>Importanza<br>${opz('imp',[1,2,3].map(i=>[i,LIV[i]]))}</p>
   <p>Area geografica<br>${opz('zona',ZONE)}</p>
   <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button> <button id="tag">Tag</button></p><div class="riga" style="margin-top:12px"><button id="del">Elimina</button><button id="mod">Modifica</button></div>`);
@@ -388,13 +388,14 @@ qs.onkeydown=e=>{ if(e.key==='Enter'){ const b=k.querySelector('button[data-i]')
 
 // tastierino numerico interno: niente tastiera di sistema, niente segno meno (a.C./d.C. con un tasto)
 function tastierino(box,leggi,scrivi,MIN,MAX){
-  let neg=leggi()<0, ab=Math.abs(leggi());
+  let neg=leggi()<0, ab=Math.abs(leggi()), fresco=true; // fresco: la prima cifra sostituisce la data, non si aggiunge in coda
+  box.style.touchAction='manipulation'; // su telefono i tocchi rapidi non vengono scambiati per doppio tap (zoom)
   box.innerHTML=`<div class="tasti">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-t="${n}">${n}</button>`).join('')}<button data-t="e" style="font-size:16px"></button><button data-t="0">0</button><button data-t="b">⌫</button></div>`;
   const era=()=>{box.querySelector('[data-t=e]').textContent=neg?'a.C.':'d.C.';};
   box.onclick=e=>{
     const b=e.target.closest('button[data-t]'); if(!b) return;
     const t=b.dataset.t;
-    if(t==='e') neg=!neg; else if(t==='b') ab=Math.floor(ab/10); else if(ab*10+ +t<=9999) ab=ab*10+ +t;
+    if(t==='e') neg=!neg; else if(t==='b'){ ab=Math.floor(ab/10); fresco=false; } else { if(fresco){ ab=0; fresco=false; } if(ab*10+ +t<=9999) ab=ab*10+ +t; }
     const n=Math.max(MIN,Math.min(MAX,(neg?-1:1)*ab)); ab=Math.abs(n);
     era(); scrivi(n);
   };
