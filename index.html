@@ -56,10 +56,13 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 #card p>button{margin:3px 4px 3px 0}
 #card.pieno{padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
 #card .riga,#card .col,#card .griglia{gap:8px}
+#card .riga button{height:auto;min-height:40px;white-space:normal;line-height:1.15;padding:4px 2px}
+.riga[hidden]{display:none}
+.sx{float:right;width:36px;height:36px;min-height:0;padding:0;margin:-4px -4px 4px 8px;border-radius:50%;font-size:18px;line-height:1}
 #card .lista>.riga{margin-bottom:8px}
 #tutte{display:block;width:100%;margin:0 0 8px}
 .griglia{display:flex;flex-wrap:wrap}
-.griglia button{flex:1 1 auto;padding:9px 10px;touch-action:manipulation}
+.griglia button{flex:1 1 auto;padding:9px 10px;touch-action:manipulation;white-space:normal;line-height:1.15}
 .cella{display:block;width:100%;text-align:left;white-space:normal;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:12px 8px;margin:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .cella.on{background:#c9a84c22}
 .cella small{color:var(--mut)}
@@ -224,13 +227,15 @@ $('bVia').onclick=()=>{S.evid=[];trovato=null;qs.value='';salva();chiudi();diseg
 $('bTema').onclick=()=>{S.tema=document.documentElement.dataset.theme==='dark'?'light':'dark';salva();tema(S.tema);disegna();};
 const chiudi=()=>{k.hidden=true;marca();};
 
+const XCHIUDI='<button class="sx" aria-label="Chiudi">✕</button>';
 function scheda(t){
-  if(t.e) return apri(`<b>${t.e[1]}</b><p>${fmt(t.e[0])} · ${CAT[t.e[3]][0]}</p>`);
+  if(t.e){ apri(XCHIUDI+`<b>${t.e[1]}</b><p>${fmt(t.e[0])} · ${CAT[t.e[3]][0]}</p>`); k.querySelector('.sx').onclick=chiudi; return; }
   const p=t.p, opz=(campo,voci)=>voci.map(([v,n])=>`<button data-f="${campo}" data-v="${v}" class="${p[campo]==v?'on':''}">${n}</button>`).join(' ');
-  apri(`<b>${esc(p.nome)}</b><p>${p.att?'Attivo':'Vita'} ${vita(p)}${p.att?'':' · '+((p.ni||p.mi)?'circa ':'')+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
+  apri(XCHIUDI+`<b>${esc(p.nome)}</b><p>${p.att?'Attivo':'Vita'} ${vita(p)}${p.att?'':' · '+((p.ni||p.mi)?'circa ':'')+(p.m-p.n)+' anni'} · ${t.nomeArea}</p>${infoWiki(p)}${infoExtra(p)}
   <p>Importanza<br>${opz('imp',[1,2,3].map(i=>[i,LIV[i]]))}</p>
   <p>Area geografica<br>${opz('zona',ZONE)}</p>
   <p><button id="evi">${S.evid.includes(p.nome)?'Togli evidenza':'Evidenzia'}</button> <button id="cont">Contemporanei</button> <button id="via">Nascondi</button> <button id="tag">Tag</button></p><div class="riga" style="margin-top:12px"><button id="del">Elimina</button><button id="mod">Modifica</button></div>`);
+  k.querySelector('.sx').onclick=chiudi;
   k.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{p[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;S.mod[chiave(p)]=Object.assign(S.mod[chiave(p)]||{},{imp:p.imp,zona:p.zona});salva();disegna();scheda(t);});
   $('evi').onclick=()=>{inverti(S.evid,p.nome);chiudi();disegna();};
   $('cont').onclick=()=>{contemporanei=p;scrollY=0;chiudi();disegna();};
@@ -418,7 +423,7 @@ function modulo(p,pre){
   const base=p||pre||{}; const s={V:[base.n!=null?base.n:1500,base.m!=null?base.m:1600],area:base.area||AREE[0].id,imp:base.imp||2,zona:base.zona||'E',att:!!base.att,ni:!!base.ni,mi:!!base.mi};
   let sel=0;
   const et=v=>v<0?fmt(v):v+' d.C.';
-  const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
+  const gr=(f,voci)=>`<div class="riga" style="flex-wrap:wrap">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}" style="flex:1 1 30%">${n}</button>`).join('')}</div>`;
   apri(`<div class="pag"><input id="mn" placeholder="Nome" value="${esc(base.nome||'')}" style="width:100%;font-size:18px"><div class="col" id="mc"></div><div id="mav" style="color:#d9534f;min-height:1.3em">${esc(base.nota||'')}</div><div id="mk"></div><div class="lista">${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p></p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p></p>${gz()}<p></p><div class="riga" style="margin-bottom:8px"><button data-f="ni" data-v="1">Nascita incerta</button><button data-f="mi" data-v="1">Morte incerta</button></div><div class="riga"><button data-f="att" data-v="1">Solo periodo di attività</button></div></div><div class="riga"><button id="ma">Annulla</button><button id="ms">Salva</button></div></div>`,true,'',true);
   const campi=[0,1].map(j=>{const f=document.createElement('div');f.className='camp';f.onclick=()=>{sel=j;agg();tk();};$('mc').append(f);return f;});
   const agg=()=>{
@@ -505,8 +510,8 @@ function infoWiki(p){
 }
 
 function wiki(){
-  apri(`<div class="pag"><div class="riga"><button id="wm">A mano</button><button id="wv">Verifica${nPend()?' ('+nPend()+')':''}</button><button id="wa">Da Wikidata</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>A mano</b> inserisce un personaggio da zero.<br><b>Verifica</b> controlla i personaggi non ancora verificati e tiene in lista quelli da decidere.<br><b>Da Wikidata</b> cerca un nome e lo importa.</p></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
-  $('wx').onclick=chiudi; $('wv').onclick=verificaUI; $('wa').onclick=aggiungiUI; $('wm').onclick=()=>modulo(null);
+  apri(`<div class="pag"><div class="riga"><button id="wm">A mano</button><button id="wv">Verifica${nPend()?' ('+nPend()+')':''}</button><button id="wa">Da Wikidata</button></div><div id="wb" class="lista"><p>Wikidata fornisce date, immagine e link a Wikipedia.<br><b>A mano</b> inserisce un personaggio da zero.<br><b>Verifica</b> controlla i personaggi non ancora verificati e tiene in lista quelli da decidere.<br><b>Da Wikidata</b> cerca un nome e lo importa.</p></div><div id="wf" class="riga" hidden></div><div class="riga"><button id="wx">Chiudi</button></div></div>`,true,'bWiki',true);
+  $('wx').onclick=chiudi; $('wv').onclick=()=>{ const f=$('wf'); f.hidden=true; f.innerHTML=''; verificaUI(); }; $('wa').onclick=aggiungiUI; $('wm').onclick=()=>modulo(null);
 }
 $('bWiki').onclick=wiki;
 
@@ -600,7 +605,7 @@ function gia(x,p,box){
   $('gn').onclick=()=>configura(x,box,true); $('gi').onclick=aggiungiUI;
 }
 function aggiungiUI(){
-  const box=$('wb'); box.onclick=null;
+  const box=$('wb'); box.onclick=null; const wf=$('wf'); if(wf){ wf.hidden=true; wf.innerHTML=''; }
   box.innerHTML=`<input id="wq" placeholder="Nome, es. Vermeer" style="display:block;width:100%;height:40px;margin-bottom:8px"><button id="wc" style="display:block;width:100%;height:40px;margin-bottom:8px">Cerca</button><div id="wr"></div>`;
   const wr=$('wr');
   const vai=async()=>{
@@ -621,8 +626,9 @@ function configura(x,box,forza){
   if(!forza&&presente(x)) return avv('È già presente.');
   const s={area:AREE[0].id,imp:2,zona:'E'};
   const inc=!!(x.nasc.inc||x.mor.inc), pre=()=>({nome:x.label,n:x.nasc.a,m:x.mor.a,ni:x.nasc.inc,mi:x.mor.inc,area:s.area,imp:s.imp,zona:s.zona,q:x.q,wd:meta(x),nota:'Data incerta su Wikidata: controlla la media proposta.'});
-  const gr=(f,voci)=>`<div class="riga">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}">${n}</button>`).join('')}</div>`;
-  box.innerHTML=`<p><b>${esc(x.label)}</b> ${vita({n:x.nasc.a,m:x.mor.a,ni:x.nasc.inc,mi:x.mor.inc})}<br><small>${esc(x.d)}</small></p>${inc?'<p style="color:#c9a84c">Data incerta su Wikidata: nella timeline sarà tratteggiata (±3 anni attorno alla media delle stime). Puoi correggerla a mano.</p>':''}<p>Area</p>${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p>Importanza</p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p>Zona</p>${gz()}<p></p><div class="riga" style="position:sticky;bottom:0;background:var(--card);padding:8px 0;border-top:1px solid var(--line)"><button id="wi">Indietro</button>${inc?'<button id="wh">Correggi a mano</button>':''}<button id="wk" class="on">Aggiungi</button></div>`;
+  const gr=(f,voci)=>`<div class="riga" style="flex-wrap:wrap">${voci.map(([v,n])=>`<button data-f="${f}" data-v="${v}" style="flex:1 1 30%">${n}</button>`).join('')}</div>`;
+  box.innerHTML=`<p><b>${esc(x.label)}</b> ${vita({n:x.nasc.a,m:x.mor.a,ni:x.nasc.inc,mi:x.mor.inc})}<br><small>${esc(x.d)}</small></p>${inc?'<p style="color:#c9a84c">Data incerta su Wikidata: nella timeline sarà tratteggiata (±3 anni attorno alla media delle stime). Puoi correggerla a mano.</p>':''}<p>Area</p>${gr('area',AREE.map(a=>[a.id,a.nome.split(/[ ,]/)[0]]))}<p>Importanza</p>${gr('imp',[[1,'Fondamentale'],[2,'Rilevante'],[3,'Contorno']])}<p>Zona</p>${gz()}<p></p>`;
+  const wf=$('wf'); wf.innerHTML='<button id="wi">Indietro</button>'+(inc?'<button id="wh">Correggi a mano</button>':'')+'<button id="wk" class="on">Aggiungi</button>'; wf.hidden=false;
   const agg=()=>box.querySelectorAll('button[data-f]').forEach(b=>b.classList.toggle('on',String(s[b.dataset.f])===b.dataset.v));
   box.querySelectorAll('button[data-f]').forEach(b=>b.onclick=()=>{s[b.dataset.f]=b.dataset.f==='imp'?+b.dataset.v:b.dataset.v;agg();});
   agg(); $('wi').onclick=aggiungiUI; if($('wh')) $('wh').onclick=()=>modulo(null,pre());
