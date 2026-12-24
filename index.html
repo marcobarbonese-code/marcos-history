@@ -74,7 +74,7 @@ canvas{flex:1;width:100%;min-height:0;touch-action:none;cursor:grab}
 </head>
 <body>
 <div id="bar">
-  <div class="riga"><button id="meno" aria-label="Riduci">−</button><button id="piu" aria-label="Ingrandisci">+</button><button id="bAnno" aria-label="Linea dell’anno">│</button><button id="bVia" aria-label="Togli le evidenze" disabled>★</button><button id="reset" aria-label="Ripristina tutto">↺</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button><button id="bPag" aria-label="Infografiche"><img src="icon.svg" alt="" style="width:26px;height:26px;border-radius:6px;vertical-align:middle;pointer-events:none"></button></div>
+  <div class="riga"><button id="meno" aria-label="Riduci">−</button><button id="piu" aria-label="Ingrandisci">+</button><button id="bAnno" aria-label="Linea dell’anno">│</button><button id="bVia" aria-label="Togli le evidenze" disabled>★</button><button id="reset" aria-label="Ripristina tutto">↺</button><button id="bTema" aria-label="Tema chiaro o scuro">◐</button><button id="bPag" aria-label="Infografiche"><svg viewBox="80 80 352 352" width="22" height="22" fill="none" stroke="currentColor" stroke-linecap="round" style="vertical-align:middle;pointer-events:none"><path stroke-width="30" d="M100 170H280M190 256H412M130 342H330"/><path stroke-width="14" d="M256 100V412"/><circle cx="256" cy="100" r="20" fill="currentColor" stroke="none"/></svg></button></div>
   <input id="cerca" type="search" placeholder="Cerca un nome…" autocomplete="off">
   <div class="riga tabs"><button id="bLiv">Livello</button><button id="bZona">Filtri</button><button id="bEventi">Eventi</button><button id="bPeriodo">Anni</button><button id="bNascosti">Nascosti</button><button id="bWiki">Wiki</button></div>
 </div>
@@ -254,7 +254,7 @@ function scheda(t){
     if(q) return conferma(`Togliere «${esc(p.nome)}» da «${esc(q.titolo)}»? Resta in Completa.`,'Togli',()=>{ q.nomi=q.nomi.filter(n=>n!==p.nome); salva(); chiudi(); disegna(); });
     conferma(`Eliminare «${esc(p.nome)}»?`,'Elimina',()=>{
       if(estra(p)) S.extra=S.extra.filter(e=>e.nome!==p.nome); else S.canc.push(chiave(p));
-      delete S.wd[p.nome]; S.pagine.forEach(q=>q.nomi=q.nomi.filter(n=>n!==p.nome)); PERSONE.splice(PERSONE.indexOf(p),1); salva(); chiudi(); disegna();
+      delete S.wd[p.nome]; S.pagine.forEach(q=>q.nomi=q.nomi.filter(n=>n!==p.nome)); S.evid=S.evid.filter(n=>n!==p.nome); S.nascosti=S.nascosti.filter(n=>n!==p.nome); PERSONE.splice(PERSONE.indexOf(p),1); salva(); chiudi(); disegna();
     });
   };
 }
@@ -706,7 +706,7 @@ const aggPagina=()=>{ qs.placeholder=`Cerca un nome in ${titolo()}`; };
 function apriPagina(id){ S.pag=id; salva(); trovato=contemporanei=null; qs.value=''; scrollY=0; aggPagina(); chiudi(); disegna(); }
 function pagine(){
   const l=[{id:0,titolo:S.tit0||'Completa'},...S.pagine];
-  apri(`<div class="pag"><b>Infografiche</b><input id="gf" type="search" placeholder="Cerca un titolo" style="width:100%"><div class="lista">${l.map((q,i)=>`<div class="voce"><button class="cella ${(q.id||0)===(pagina()?S.pag:0)?'on':''}" data-i="${i}"><b>${esc(q.titolo)}</b> <small>${q.id?q.nomi.length:PERSONE.length} nomi</small></button><button data-m="${i}">Titolo</button></div>`).join('')}</div><div class="riga"><button id="gn">Nuova</button><button id="gx">Chiudi</button></div></div>`,true,'bPag',true);
+  apri(`<div class="pag"><b>Infografiche</b><input id="gf" type="search" placeholder="Cerca un titolo" style="width:100%"><div class="lista">${l.map((q,i)=>`<div class="voce"><button class="cella ${(q.id||0)===(pagina()?S.pag:0)?'on':''}" data-i="${i}"><b>${esc(q.titolo)}</b> <small>${q.id?q.nomi.length:PERSONE.length} nomi</small></button><button data-m="${i}" aria-label="Modifica titolo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button></div>`).join('')}</div><div class="riga"><button id="gn">Nuova</button><button id="gx">Chiudi</button></div></div>`,true,'bPag',true);
   $('gf').oninput=()=>{const t=norm($('gf').value.trim()); k.querySelectorAll('.voce').forEach(v=>v.style.display=norm(v.querySelector('b').textContent).includes(t)?'':'none');};
   k.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>apriPagina(l[b.dataset.i].id));
   k.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>moduloPagina(l[b.dataset.m]));
