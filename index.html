@@ -222,7 +222,7 @@ function disegna(){
 function limita(){ scrollY=Math.max(0,Math.min(scrollY,altezza-(H-TOP-ASSE))); }
 function zoom(f,px){ const a=inizio+px/ppa; ppa=Math.max(.4,Math.min(80,ppa*f)); inizio=a-px/ppa; disegna(); }
 function sposta(dx,dy){ inizio-=dx/ppa; scrollY-=dy; limita(); disegna(); }
-function apri(html,alto,tab,pieno){ k.innerHTML=html; k.hidden=false; k.className=alto?'alto'+(pieno?' pieno':''):''; k.style.top=alto?c.offsetTop+(pieno?0:6)+'px':''; k.dataset.tab=tab||''; marca(); }
+function apri(html,alto,tab,pieno){ k.innerHTML=html; k.hidden=false; k.className=alto?'alto'+(pieno?' pieno':''):''; k.style.top=alto?c.offsetTop+(pieno?0:6)+'px':''; k.style.paddingTop=''; k.dataset.tab=tab||''; marca(); }
 function marca(){ document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',!k.hidden&&b.id===k.dataset.tab)); }
 function scelta(titolo,voci,attuale,fai,tab){
   apri(`<b>${titolo}</b><div style="margin-top:8px">${voci.map(([v,n],i)=>`<button class="cella ${v===attuale?'on':''}" data-i="${i}">${n}</button>`).join('')}</div>`,true,tab);
@@ -710,9 +710,12 @@ async function molti(nomi,box){
 // ---- pagina delle infografiche ----
 const aggPagina=()=>{ qs.placeholder=`Cerca un nome in ${titolo()}`; };
 function apriPagina(id){ S.pag=id; salva(); trovato=contemporanei=null; qs.value=''; scrollY=0; aggPagina(); chiudi(); disegna(); }
+// le schermate delle infografiche partono subito sotto la prima riga di tasti, coprendo ricerca e menu
+function sottoTasti(){ const r=document.querySelector('#bar>.riga'); k.style.top=(r.offsetTop+r.offsetHeight+6)+'px'; k.style.paddingTop='12px'; }
 function pagine(){
   const l=[{id:0,titolo:S.tit0||'Completa'},...S.pagine];
   apri(`<div class="pag"><b>Infografiche</b><input id="gf" type="search" placeholder="Cerca un titolo" style="width:100%"><div class="lista">${l.map((q,i)=>`<div class="voce"><button class="cella ${(q.id||0)===(pagina()?S.pag:0)?'on':''}" data-i="${i}"><b>${esc(q.titolo)}</b> <small>${q.id?q.nomi.length:PERSONE.length} nomi</small></button><button data-m="${i}" aria-label="Modifica titolo"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" style="vertical-align:middle;pointer-events:none"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button></div>`).join('')}</div><div class="riga"><button id="gn">Nuova</button><button id="gx">Chiudi</button></div></div>`,true,'bPag',true);
+  sottoTasti();
   $('gf').oninput=()=>{const t=norm($('gf').value.trim()); k.querySelectorAll('.voce').forEach(v=>v.style.display=norm(v.querySelector('b').textContent).includes(t)?'':'none');};
   k.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>apriPagina(l[b.dataset.i].id));
   k.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>moduloPagina(l[b.dataset.m]));
@@ -720,6 +723,7 @@ function pagine(){
 }
 function moduloPagina(q){
   apri(`<div class="pag"><b>${q?'Modifica titolo':'Nuova infografica'}</b><input id="gt" placeholder="Titolo" value="${esc(q?q.titolo:'')}" style="width:100%;font-size:18px"><div id="ge" style="color:#d9534f;min-height:1.3em"></div><div class="lista"></div><div class="riga">${q&&q.id?'<button id="gd">Elimina</button>':''}<button id="ga">Annulla</button><button id="gs">Salva</button></div></div>`,true,'bPag',true);
+  sottoTasti();
   $('ga').onclick=pagine;
   if($('gd')) $('gd').onclick=()=>conferma(`Eliminare l’infografica «${esc(q.titolo)}»? I personaggi restano in Completa.`,'Elimina',()=>{ S.pagine=S.pagine.filter(p=>p.id!==q.id); if(S.pag===q.id) apriPagina(0); salva(); pagine(); });
   $('gs').onclick=()=>{
